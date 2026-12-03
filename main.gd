@@ -22,6 +22,7 @@ var addl: Node2D
 var cam_off := Vector2.ZERO
 var newanim: AnimReader.FighterAnims = null   # new pipeline idle, Yassin only (old system stays the fallback)
 var walkanim := false   # feature flag (default OFF): new Yassin walk_forward, run with walkanim=on
+var walktest := OS.get_cmdline_user_args().has("walktest")   # test only (staging branch): scripted forward walk + ground ticks, use with demo
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
 var afx_nx := 0
@@ -706,6 +707,14 @@ func _ai2(dt: float) -> void:
 	# demo driver for the player side
 	var i := p.inp
 	for k in i: i[k] = false
+	if walktest:
+		for k in e.inp: e.inp[k] = false
+		e.x = 900.0; e.hp = e.maxhp; p.hp = p.maxhp
+		if p.x > 760.0: p.x = 150.0; ai2_t = 0.6
+		ai2_t -= dt
+		if ai2_t <= 0.0: i.r = true
+		print("WT %.3f %s %d %.4f" % [p.x, p.st, int(p.wfwd), p.walk_t])
+		return
 	if p.st == "ko" or e.st == "ko": return
 	ai2_t -= dt
 	if OS.get_cmdline_user_args().has("stundemo"):
@@ -1384,6 +1393,9 @@ func _draw() -> void:
 	draw_set_transform(off)
 	draw_rect(Rect2(0, 0, W, 90), Color(0, 0, 0, 0.35))
 	_draw_props()
+	if walktest:
+		for tx in range(0, int(W), 60):
+			draw_line(Vector2(tx, FLOOR), Vector2(tx, FLOOR + 22), Color(1, 1, 0), 2); draw_string(ThemeDB.fallback_font, Vector2(tx + 3, FLOOR + 40), str(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0))
 	_draw_fighter(p); _draw_fighter(e)
 	_draw_weapon(p); _draw_weapon(e)
 	for pr in projs:
