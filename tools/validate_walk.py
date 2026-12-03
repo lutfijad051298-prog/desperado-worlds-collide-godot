@@ -4,7 +4,7 @@ Runs validate_sheet.py first, then:
   contact : every frame has at least one foot on the ground line (lowest opaque row within 3 px of 704)
   slide   : INFO ONLY: lowest-foot x per frame is printed; automatic slide judgement needs foot tracking and is not enforced (judge by eye)
   inplace : torso centre (upper 45% of the figure) drifts <= 20 px over the cycle (engine does the moving)
-  proportion: head-top y varies <= 14 px, bbox height varies <= 24 px, bbox width max/min <= 3.0 (a stride legitimately changes width)
+  proportion: head-top y varies <= 24 px (Ahmad-set limit, was my own 14), bbox height varies <= 24 px, bbox width max/min <= 3.0 (a stride legitimately changes width)
   loop    : last frame -> first frame step is no bigger than 1.5 x the largest ordinary step
 Prints a table per frame and PASS/FAILED. Exit code 1 on failure."""
 import json, os, subprocess, sys
@@ -37,7 +37,7 @@ txs = [r["tx"] for r in rows]
 print("torso centre x", [round(x, 1) for x in txs])
 if max(txs) - min(txs) > 20: bad(f"torso centre drifts {max(txs)-min(txs):.0f} px (walk must be in place, limit 20)")
 tops = [r["top"] for r in rows]; hs = [r["h"] for r in rows]; ws = [r["w"] for r in rows]
-if max(tops) - min(tops) > 14: bad(f"head-top varies {max(tops)-min(tops)} px (> 14)")
+if max(tops) - min(tops) > 24: bad(f"head-top varies {max(tops)-min(tops)} px (> 24)")
 if max(hs) - min(hs) > 24: bad(f"height varies {max(hs)-min(hs)} px (> 24)")
 if max(ws) / min(ws) > 3.0: bad(f"bbox width max/min {max(ws)/min(ws):.2f} > 3.0")
 steps = [abs(rows[(i + 1) % n]["contact_x"] - rows[i]["contact_x"]) for i in range(n)]

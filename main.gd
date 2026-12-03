@@ -21,6 +21,7 @@ var bg: Node2D
 var addl: Node2D
 var cam_off := Vector2.ZERO
 var newanim: AnimReader.FighterAnims = null   # new pipeline idle, Yassin only (old system stays the fallback)
+var walkanim := false   # feature flag (default OFF): new Yassin walk_forward, run with walkanim=on
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
 var afx_nx := 0
@@ -58,6 +59,8 @@ class F:
 	var color := Color.WHITE
 	var wins := 0
 	var anim_t := 0.0
+	var walk_t := 0.0   # time since the walk state began (render only)
+	var wfwd := false   # walking toward the opponent (render only)
 	var victim: F = null
 	var cid := "yassin"
 	var cs := 0.0
@@ -247,6 +250,7 @@ func _ready() -> void:
 		if ua.begins_with("endtest="): endtest = ua.substr(8)
 		if ua.begins_with("foe="): foe_force = ua.substr(4)
 		if ua.begins_with("pid="): p_id = ua.substr(4)
+		if ua == "walkanim=on": walkanim = true
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
 		if ua.begins_with("eid="): e_id = ua.substr(4)
 		if ua.begins_with("shotn="): shot_frame = int(ua.substr(6))
@@ -1141,7 +1145,7 @@ func _step(f: F, o: F, dt: float) -> void:
 			elif dirn != 0:
 				if not f.crouch:
 					f.x += dirn * float(c.speed) * S * dt * (1.0 if dirn == f.face else 0.8)
-					f.st = "walk"
+					f.st = "walk"; f.wfwd = dirn == f.face; f.walk_t += dt
 				else: f.st = "crouch"
 			else: f.st = "crouch" if f.crouch else "idle"
 		else:
@@ -1149,6 +1153,7 @@ func _step(f: F, o: F, dt: float) -> void:
 			if f.vx != 0.0: f.x += f.vx * float(c.speed) * S * dt
 			if pr.punch and f.mv.is_empty(): _start_move(f, "light")
 	f.x = clampf(f.x, WALL, W - WALL)
+	if f.st != "walk": f.walk_t = 0.0
 
 func _push_apart() -> void:
 	if absf(p.x - e.x) < 56 * S and not p.air() and not e.air():
@@ -1464,6 +1469,13 @@ func _draw_fighter(f: F) -> void:
 		var ns: float = newanim.game_scale
 		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * ns, ns))
 		draw_texture_rect_region(ac.texture, Rect2(-ac.pivot.x, -ac.pivot.y, 1024, 768), ac.src_rect(ac.frame_at(f.anim_t)))
+		draw_set_transform(Vector2.ZERO)
+		return
+	if walkanim and newanim != null and f.cid == "yassin" and f.st == "walk" and f.wfwd and newanim.has_anim("walk_forward") and not (pt_name != "" and f == p):
+		var wc: AnimReader.AnimClip = newanim.anims["walk_forward"]
+		var wns: float = newanim.game_scale
+		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * wns, wns))
+		draw_texture_rect_region(wc.texture, Rect2(-wc.pivot.x, -wc.pivot.y, 1024, 768), wc.src_rect(wc.frame_at(f.walk_t)))
 		draw_set_transform(Vector2.ZERO)
 		return
 	var pk := _pick(f)
