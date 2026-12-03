@@ -1,0 +1,1 @@
+{ "anim": "idle", "sheet": "sprite_sheet.png", "frames": 8, "cols": 4, "frame_size": [1024, 768], "fps": 12, "loop": true, "pivot": null, "phases": null, "order": "row-major" }
