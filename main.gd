@@ -191,6 +191,10 @@ func _ready() -> void:
 	for r in roster:
 		var path := "res://ui/busts/%s.png" % r[0]
 		if ResourceLoader.exists(path): busts[r[0]] = load(path)
+	for bn in ["arcade", "versus", "training", "settings", "back"]:
+		for sf in ["", "_selected"]:
+			var bp := "res://ui/btn/btn_%s%s.png" % [bn, sf]
+			if ResourceLoader.exists(bp): set_icons["btn_%s%s" % [bn, sf]] = load(bp)
 	for ic in ["icon_gear", "icon_music_note", "icon_speaker", "icon_microphone"]:
 		var ip := "res://ui/settings/%s.png" % ic
 		if ResourceLoader.exists(ip): set_icons[ic] = load(ip)
@@ -339,7 +343,7 @@ var pause_idx := 0
 var sound_on := true
 var auto_pause := false
 var vols := {"music": 1.0, "sfx": 1.0, "voice": 1.0}
-func menu_rect(i: int) -> Rect2: return Rect2(202 + (i % 2) * 288, 206 + (i / 2) * 64, 268, 48)
+func menu_rect(i: int) -> Rect2: return Rect2(160 + (i % 2) * 330, 200 + (i / 2) * 104, 300, 82)
 
 func _menu_pick(i: int) -> void:
 	menu_idx = i; sfx("grab")
@@ -350,6 +354,11 @@ func _menu_pick(i: int) -> void:
 		3: set_idx = 0; scene = "settings"; scene_t = 0.0
 
 func _mbtn(r: Rect2, label: String, selb: bool, hot: bool) -> void:
+	var bk: String = {"ARCADE": "arcade", "VERSUS CPU": "versus", "TRAINING": "training", "SETTINGS": "settings", "BACK": "back"}.get(label, "")
+	var key: String = "btn_%s%s" % [bk, "_selected" if selb else ""]
+	if bk != "" and set_icons.has(key):
+		draw_texture_rect(set_icons[key], r, false)
+		return
 	var s := 12.0
 	var poly := PackedVector2Array([r.position + Vector2(s, 0), Vector2(r.end.x + s, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 	draw_polygon(poly, PackedColorArray([Color("8a1a0c"), Color("8a1a0c"), Color("3d0502"), Color("3d0502")]))
@@ -445,7 +454,7 @@ func _tap(pos: Vector2) -> void:
 					if pos.x > 460.0:
 						vols[SET_ROWS[i][1]] = clampf((pos.x - 460.0) / 260.0, 0.0, 1.0); _apply_vols(); sfx("block")
 					return
-			if Rect2(390, 350, 180, 46).has_point(pos): _save_vols(); scene = "title"; scene_t = 0.0; sfx("grab")
+			if Rect2(330, 345, 300, 82).has_point(pos): _save_vols(); scene = "title"; scene_t = 0.0; sfx("grab")
 		"select":
 			for i in range(roster.size()):
 				if tile_rect(i).has_point(pos): sel = i; sfx("block"); return
@@ -2044,7 +2053,7 @@ func _draw_menu() -> void:
 			draw_rect(Rect2(460, yy + 14, 260, 12), Color("ffd54a"), false, 2)
 			draw_string(tk_s, Vector2(734, yy + 31), str(int(round(vols[key] * 100.0))), HORIZONTAL_ALIGNMENT_LEFT, 60, 26, Color("ffd54a"))
 			if i == set_idx: draw_string(tk_s, Vector2(246, yy + 32), ">", HORIZONTAL_ALIGNMENT_LEFT, 30, 30, Color("ffd54a"))
-		_mbtn(Rect2(390, 350, 180, 46), "BACK", set_idx == 3, false)
+		_mbtn(Rect2(330, 345, 300, 82), "BACK", set_idx == 3, false)
 		draw_string(ThemeDB.fallback_font, Vector2(0, 520), "LEFT/RIGHT adjust   -   ENTER back", HORIZONTAL_ALIGNMENT_CENTER, W, 16, Color(1, 1, 1, 0.6))
 	elif scene == "select":
 		draw_rect(Rect2(0, 0, W, 540), Color("0a0a14"))
