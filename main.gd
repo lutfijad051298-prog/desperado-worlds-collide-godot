@@ -26,6 +26,8 @@ const NEW_YASSIN_WALK := true   # Yassin-only default for the approved walk_forw
 var yassin_walk := NEW_YASSIN_WALK
 const NEW_YASSIN_BACK := false   # Yassin backward walk art: OFF until approved; run with newback=on to try it (staging)
 var yassin_back := NEW_YASSIN_BACK
+const NEW_YASSIN_PUNCH := false   # Yassin light punch art: OFF until approved; run with newpunch=on to try it (staging)
+var yassin_punch := NEW_YASSIN_PUNCH
 var walktest := OS.get_cmdline_user_args().has("walktest")   # test only: scripted walk + ground ticks, use with demo (walkback = backward)
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
@@ -258,6 +260,7 @@ func _ready() -> void:
 		if ua == "walkanim=on": walkanim = true
 		if ua == "newwalk=off": yassin_walk = false
 		if ua == "newback=on": yassin_back = true
+		if ua == "newpunch=on": yassin_punch = true
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
 		if ua.begins_with("eid="): e_id = ua.substr(4)
 		if ua.begins_with("shotn="): shot_frame = int(ua.substr(6))
@@ -723,6 +726,16 @@ func _ai2(dt: float) -> void:
 			if wb: i.l = true
 			else: i.r = true
 		print("WT %.3f %s %d %.4f" % [p.x, p.st, int(p.wfwd), p.walk_t])
+		return
+	var punchtest := OS.get_cmdline_user_args().has("punchtest")   # test only: scripted light punch vs a pinned foe, use with demo
+	if punchtest:
+		for k in e.inp: e.inp[k] = false
+		e.x = p.x + 75.0; e.hp = e.maxhp; p.hp = p.maxhp
+		ai2_t -= dt
+		if ai2_t <= 0.0:
+			ai2_t = 0.6
+			i.punch = true
+		print("PT %.3f %s %s %.4f" % [p.x, p.st, String(p.mv.get("name", "")), p.mv.get("t", 0.0)])
 		return
 	if p.st == "ko" or e.st == "ko": return
 	ai2_t -= dt
@@ -1504,6 +1517,19 @@ func _draw_fighter(f: F) -> void:
 		var wns: float = newanim.game_scale
 		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * wns, wns))
 		draw_texture_rect_region(wc.texture, Rect2(-wc.pivot.x, -wc.pivot.y, 1024, 768), wc.src_rect(wc.frame_at(f.walk_t)))
+		draw_set_transform(Vector2.ZERO)
+		return
+	if yassin_punch and newanim != null and f.cid == "yassin" and f.st == "punch" and String(f.mv.get("name", "")) == "light" and newanim.has_anim("light_punch") and not (pt_name != "" and f == p):
+		var pc: AnimReader.AnimClip = newanim.anims["light_punch"]
+		var pns: float = newanim.game_scale
+		var pm: Dictionary = f.mv.m
+		var ptm: float = f.mv.t
+		var pfr: int   # impact pose (f5, index 4) covers the live-hit window exactly; engine owns timing
+		if ptm < pm.su: pfr = clampi(int(ptm / pm.su * 4.0), 0, 3)
+		elif ptm < pm.su + pm.ac: pfr = 4
+		else: pfr = clampi(5 + int((ptm - pm.su - pm.ac) / pm.re * 2.0), 5, 6)
+		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * pns, pns))
+		draw_texture_rect_region(pc.texture, Rect2(-pc.pivot.x, -pc.pivot.y, 1024, 768), pc.src_rect(pfr))
 		draw_set_transform(Vector2.ZERO)
 		return
 	var pk := _pick(f)
