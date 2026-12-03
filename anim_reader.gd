@@ -114,9 +114,34 @@ class AnimClip extends RefCounted:
 	func frame_at(t: float) -> int:
 		var i := int(floor(maxf(t, 0.0) * fps))
 		return posmod(i, frames) if loop else mini(i, frames - 1)
-	# attack clips: progress p in [0,1) of the whole move -> frame by the clip's phase split (startup/active/recovery)
-	func frame_by_progress(p: float) -> int:
-		return clampi(int(floor(clampf(p, 0.0, 0.9999) * frames)), 0, frames - 1)
+	# Attack clips: p = progress in [0,1) of the whole move. The game timing split (startup/active/recovery,
+	# in seconds, e.g. {"startup":0.07,"active":0.07,"recovery":0.12}) decides WHICH phase p is in; the clip's
+	# "phases" metadata says how many ART frames each phase has. So art frame count never changes gameplay timing.
+	# Without phases or timing it falls back to a linear spread over all frames.
+	func frame_by_progress(p: float, timing: Dictionary = {}) -> int:
+		p = clampf(p, 0.0, 0.9999)
+		if phases.is_empty() or timing.is_empty():
+			return clampi(int(floor(p * frames)), 0, frames - 1)
+		var ts := maxf(float(timing.get("startup", 0.0)), 0.0)
+		var ta := maxf(float(timing.get("active", 0.0)), 0.0)
+		var tr := maxf(float(timing.get("recovery", 0.0)), 0.0)
+		var total := ts + ta + tr
+		if total <= 0.0:
+			return clampi(int(floor(p * frames)), 0, frames - 1)
+		var t := p * total
+		var names := ["startup", "active", "recovery"]
+		var durs := [ts, ta, tr]
+		var first := 0
+		var acc := 0.0
+		for k in 3:
+			var n := int(phases.get(names[k], 0))
+			if t < acc + durs[k] or k == 2:
+				if n <= 0: return clampi(first, 0, frames - 1)
+				var local := 0.0 if durs[k] <= 0.0 else clampf((t - acc) / durs[k], 0.0, 0.9999)
+				return clampi(first + int(floor(local * n)), 0, frames - 1)
+			acc += durs[k]
+			first += n
+		return frames - 1
 	func src_rect(i: int) -> Rect2:
 		return Rect2((i % cols) * 1024, (i / cols) * 768, 1024, 768)
 	# destination rect so that the pivot lands on (x, y) at the given scale; face -1 mirrors around x (use with draw_set_transform)
