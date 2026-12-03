@@ -102,10 +102,10 @@ After approval: Phase A reference, then Phase B idle (in batches), Phase C valid
 
 ## 11. Reconciliation with the Master Project Bible (sections 2, 9, 12)
 - Bible targets (Idle 12-16, Walk 8-12, basic attacks 6-14, jump 8-12, guard 5-8, grapple/throw 12-22, super 20-35, finisher 30-60+) are "initial targets, not mandatory identical counts". Section 3 is adjusted to them: guard 6, super 32. Jump parts sum to 24 across 5 clips (start/up/forward/fall/land), within the intent. Finisher: only the existing Austin Stunner exists, so no finisher frames for Yassin.
-- Bible section 2 also asks for bounding boxes and safe margins: added as 8 px canvas margin (section 1) and a per-fighter bounding-box check in validate_sheet.py. Pending: a stored per-animation hurt/hit-box reference is NOT part of art and stays in the existing gameplay data.
+- Bible section 2 also asks for bounding boxes and safe margins: added as 8 px canvas margin (section 1) and a per-fighter bounding-box check in validate_sheet.py. Not part of the art: a stored per-animation hurt/hit-box reference is NOT part of art and stays in the existing gameplay data.
 - Bible says animation image count stays separate from startup/active/recovery frames: matches the reader design.
 - Missing from my first draft and now added: reversal (deferred), defeat.
-- Items the Bible lists as OPEN (final frame counts, sprite dimensions, final spec) remain open until he approves this document.
+- Final frame counts and sprite dimensions are no longer open: they are fixed by this v2 (canvas 1024 x 768, 8 px margin, game_scale 0.405, per-move counts in section 3, Yassin idle 14 frames at 12 FPS). Production gate stays explicit: no final art for a fighter or a move is generated or integrated without a written approval of that reference or batch.
 - Edgar is second in the queue (Bible section 3); Gabriel, Akari, Adam follow. Yassin's exact moveset and unique Super are open items: Sphinx Fury is the current super.
 
 ## 12. Yassin current moveset (evidence from the game, nothing renamed or changed) and Sphinx Fury for explicit review
