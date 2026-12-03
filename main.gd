@@ -217,7 +217,7 @@ func _ready() -> void:
 	for k in ["whoosh", "punch", "kick", "block", "slam", "grab"]:
 		sfx_snd[k] = load("res://audio/%s.wav" % k)
 	ann_player = AudioStreamPlayer.new(); ann_player.bus = "Voice"; add_child(ann_player)
-	for k in ["aura", "blockspark", "burst", "dust", "fireburst", "ko", "shock", "spark", "slash", "smoke", "trail", "thunder", "lightning"]:
+	for k in ["aura", "blockspark", "burst", "dust", "fireburst", "ko", "shock", "spark", "slash", "smoke", "trail", "thunder", "lightning", "ice", "gustout", "gustin", "fireloop"]:
 		fxtex[k] = load("res://fx/fx_%s.webp" % k)
 	for k in ["fight", "final", "ko", "lose", "round1", "round2", "round3", "win", "vs"]:
 		titles[k] = load("res://ti/ti_%s.webp" % k)
@@ -264,8 +264,14 @@ func ann(name: String) -> void:
 	if ResourceLoader.exists(path):
 		ann_player.stream = load(path); ann_player.volume_db = 2; ann_player.play()
 
-func fx(k: String, pos: Vector2, sc: float = 1.0, dur: float = 0.4, col: String = "") -> void:
-	fxs.append({"k": k, "pos": pos, "t": 0.0, "dur": dur, "sc": sc, "col": _fx_col(col)})
+func fx(k: String, pos: Vector2, sc: float = 1.0, dur: float = 0.4, col: String = "", flip: int = 1) -> void:
+	fxs.append({"k": k, "pos": pos, "t": 0.0, "dur": dur, "sc": sc, "col": _fx_col(col), "flip": flip})
+
+# big hit ground impact (HTML5 spark() n>=18): shock + dust + smoke at the victim's feet
+func _big_hit_fx(d: F) -> void:
+	fx("shock", Vector2(d.x, FLOOR - 6 * S), 1.6 * S, 0.5)
+	fx("dust", Vector2(d.x, FLOOR - 40 * S), 1.2 * S, 0.5)
+	fx("smoke", Vector2(d.x, FLOOR - 4 * S), 1.4 * S, 0.5)
 
 # identity colour -> readable effect tint (adaptive contrast): dark colours lift toward white, near-white ones darken a touch
 func _fx_col(hex: String) -> Color:
@@ -870,6 +876,8 @@ func _start_move(f: F, name: String) -> void:
 		if q.type == "rise":
 			f.vy = -float(q.vy) * S; f.knock = 0.0
 			f.y = min(f.y, FLOOR - 2.0)
+	if name == "spec" and f.cid == "frost":
+		fx("ice", Vector2(f.x + f.face * 80 * S, f.y - 90 * S), 1.5 * S, 0.4, "", f.face)
 	mv_seq += 1
 	f.mv = {"name": name, "m": m, "t": 0.0, "id": mv_seq}
 	f.st = ST_OF[name]; f.t = 0.0; f.hit = false; f.pHit = false; f.chain_fx = false
@@ -905,7 +913,7 @@ func _do_throw(f: F) -> void:
 		f.thr_ok = true
 		f.meter = min(100.0, f.meter + 10.0); d.meter = min(100.0, d.meter + 6.0)
 		hitstop = 0.12; shake = 1.0
-		sfx("grab"); fx("spark", Vector2(d.x, d.y - 120), 1.4, 0.3)
+		sfx("grab"); fx("spark", Vector2(d.x, d.y - 120), 1.4, 0.3); _big_hit_fx(d)
 		_text(d, "-%d" % dmg, Color("ffd54a"), 28)
 		if d.hp <= 0: _knockout(d, dr)
 	else:
@@ -949,6 +957,7 @@ func _apply_hit(a: F, d: F, m0: Dictionary, name: String) -> void:
 		a.meter = min(100.0, a.meter + float(m.gain)); d.meter = min(100.0, d.meter + 6.0)
 		sfx("punch" if name in ["light", "clight"] else "kick")
 		fx("spark", Vector2(d.x - d.face * 20, d.y - 120), 0.8 if name in ["light", "clight"] else 1.3, 0.3)
+		if name == "heavy" or name == "sup": _big_hit_fx(d)
 		_text(d, "-%d" % dmg, Color.WHITE, 30 if name == "heavy" else 22)
 		shake = max(shake, 0.9 if name in ["heavy", "sup"] else 0.35)
 		a.chain += 1; a.can_cancel = true
@@ -1026,6 +1035,7 @@ func _step(f: F, o: F, dt: float) -> void:
 		if f.y >= FLOOR:
 			f.y = FLOOR
 			var was := f.st
+			if f.vy > 250.0 * S and was != "ko": fx("gustout", Vector2(f.x, FLOOR - 34 * S), 0.9 * S, 0.4)
 			f.vy = 0.0; f.knock = 0.0
 			if was == "ko": f.stun = 9.0
 			elif was == "jump": f.st = "idle"
@@ -1050,7 +1060,7 @@ func _step(f: F, o: F, dt: float) -> void:
 		var nm: String = f.mv.name
 		if nm == "spec" and c.sp2.type == "dash" and not f.hit and t >= m.su and t < m.su + m.ac + 0.1:
 			if not f.mv.has("gd"):
-				f.mv.gd = 1; fx("dust", Vector2(f.x - f.face * 30 * S, f.y - 40), 1.0, 0.4)
+				f.mv.gd = 1; fx("dust", Vector2(f.x - f.face * 30 * S, f.y - 40), 1.0, 0.4); fx("gustout", Vector2(f.x - f.face * 30 * S, f.y - 70 * S), 1.2 * S, 0.4, "", -f.face)
 			f.x = clampf(f.x + f.face * float(c.sp2.vx) * S * dt, WALL, W - WALL)
 		if not f.hit and t >= m.su and t < m.su + m.ac:
 			if m.get("proj", false):
@@ -1315,8 +1325,14 @@ func _draw_add() -> void:
 	if scene != "fight": return
 	addl.draw_set_transform(cam_off)
 	var A: Dictionary = AFX.get(arena_id, {})
-	if A.is_empty(): return
 	var now := Time.get_ticks_msec()
+	if arena_id == "boss" or arena_id == "arena":
+		var ftx: Texture2D = fxtex["fireloop"]
+		var ffr := int(now / 83.0) % 8
+		var by := (240.0 if arena_id == "boss" else 216.0) * S
+		for bx in [58.0, 742.0]:
+			addl.draw_texture_rect_region(ftx, Rect2(bx * S - 70 * S, by - 140 * S, 140 * S, 140 * S), Rect2(ffr * 192, 0, 192, 192), Color(1, 1, 1, 0.6))
+	if A.is_empty(): return
 	if A.has("torch"):
 		var tt := _av(A.torch.k)
 		if tt != null:
@@ -1364,10 +1380,19 @@ func _draw() -> void:
 		draw_texture_rect_region(pt, Rect2(-100 * pr.sz, -100 * pr.sz, 200 * pr.sz, 200 * pr.sz), Rect2(pf * 192, 0, 192, 192))
 		draw_set_transform(Vector2.ZERO)
 	for q in fxs:
+		if q.k == "ice": continue  # drawn above the cut-in banner, see _draw_ice_top
 		var ft: Texture2D = fxtex[q.k]
 		var nfr: int = int(ft.get_width() / 192)
 		var fi: int = mini(nfr - 1, int(q.t / q.dur * nfr))
 		var sz: float = 192.0 * q.sc
+		if q.k == "smoke":
+			draw_texture_rect_region(ft, Rect2(q.pos.x - sz / 2, q.pos.y - sz, sz, sz), Rect2(fi * 192, 0, 192, 192))
+			continue
+		if q.get("flip", 1) < 0:
+			draw_set_transform(Vector2(q.pos.x * 2, 0), 0, Vector2(-1, 1))
+			draw_texture_rect_region(ft, Rect2(q.pos.x - sz / 2, q.pos.y - sz / 2, sz, sz), Rect2(fi * 192, 0, 192, 192))
+			draw_set_transform(Vector2.ZERO)
+			continue
 		if q.col.a > 0.0:
 			tint_draws.append({"tex": ft, "rect": Rect2(q.pos.x - sz / 2, q.pos.y - sz / 2, sz, sz), "src": Rect2(fi * 192, 0, 192, 192), "col": q.col})
 			continue
@@ -1492,6 +1517,16 @@ func _cut_start(f: F, name: String) -> void:
 	if f.cid == "yassin" and cut_sup:
 		if _cutyas == null: _cutyas = load("res://ui/yassin_cutin_sphinx.png")
 		cut_tex = _cutyas
+
+func _draw_ice_top() -> void:
+	for q in fxs:
+		if q.k != "ice": continue
+		var ft: Texture2D = fxtex["ice"]
+		var fi: int = mini(7, int(q.t / q.dur * 8))
+		var sz: float = 192.0 * q.sc
+		draw_set_transform(Vector2(q.pos.x * 2, 0) if q.flip < 0 else Vector2.ZERO, 0, Vector2(-1 if q.flip < 0 else 1, 1))
+		draw_texture_rect_region(ft, Rect2(q.pos.x - sz / 2, q.pos.y - sz / 2, sz, sz), Rect2(fi * 192, 0, 192, 192))
+		draw_set_transform(Vector2.ZERO)
 
 func _draw_cut() -> void:
 	if cut_t <= 0.0 or cut_f == null: return
@@ -1964,6 +1999,7 @@ func _hud() -> void:
 		draw_rect(Rect2(920, 78, 38, 30), Color("ffd54a"), false, 2)
 		draw_string(tk_f, Vector2(920, 99), "II", HORIZONTAL_ALIGNMENT_CENTER, 38, 20, Color("ffd54a"))
 	_draw_cut()
+	_draw_ice_top()
 	if msg_t > 0:
 		var tk := ""
 		if ko_t > 0: tk = "ko"
