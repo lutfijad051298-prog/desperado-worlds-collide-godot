@@ -1,6 +1,6 @@
 extends SceneTree
 # Plays fighters/<folder> idle exactly as the game does (AnimReader.frame_at, game_scale, pivot) on a grey background.
-# godot --path . --write-movie /tmp/pb.avi --fixed-fps 60 --quit-after 420 -s res://tools/playback_test.gd -- yassin
+# godot --path . --write-movie /tmp/pb.avi --fixed-fps 60 --quit-after 420 -s res://tools/playback_test.gd -- yassin [anim_name]
 class V extends Node2D:
 	var ac: AnimReader.AnimClip
 	var sc := 1.0
@@ -17,6 +17,8 @@ class V extends Node2D:
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var fa := AnimReader.load_fighter(args[0] if args.size() > 0 else "yassin")
-	if fa == null or not fa.has_anim("idle"): print("FAIL: load"); quit(1); return
-	var v := V.new(); v.ac = fa.anims["idle"]; v.sc = fa.game_scale
+	if fa == null: print("FAIL: load"); quit(1); return
+	var an: String = args[1] if args.size() > 1 else "idle"
+	if not fa.has_anim(an): print("FAIL: no anim ", an); quit(1); return
+	var v := V.new(); v.ac = fa.anims[an]; v.sc = fa.game_scale
 	root.add_child(v)
