@@ -179,6 +179,10 @@ func _ready() -> void:
 	celspr = CelL.new(); celspr.host = self; celspr.mode = 1; celspr.z_index = 11; add_child(celspr)
 	win_l = WinL.new(); win_l.host = self; win_l.z_index = 12; add_child(win_l)
 	flash_l = FlashL.new(); flash_l.host = self; flash_l.z_index = 1; var fm := CanvasItemMaterial.new(); fm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; flash_l.material = fm; add_child(flash_l)
+	tint_l = TintL.new(); tint_l.host = self; tint_l.z_index = 1
+	var tsh := Shader.new()
+	tsh.code = "shader_type canvas_item;\nvarying vec4 tint;\nvoid vertex(){ tint = COLOR; }\nvoid fragment(){ vec4 t = texture(TEXTURE, UV); COLOR = vec4(mix(t.rgb, tint.rgb, 0.6), t.a); }"
+	var tmat := ShaderMaterial.new(); tmat.shader = tsh; tint_l.material = tmat; add_child(tint_l)
 	add_l = AddL.new(); add_l.host = self; var am := CanvasItemMaterial.new(); am.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; add_l.material = am; add_l.z_index = 40; add_child(add_l)
 	p = F.new(); e = F.new()
 	p.color = Color("e0a030"); e.color = Color("4aa0e0")
@@ -256,8 +260,20 @@ func ann(name: String) -> void:
 	if ResourceLoader.exists(path):
 		ann_player.stream = load(path); ann_player.volume_db = 2; ann_player.play()
 
-func fx(k: String, pos: Vector2, sc: float = 1.0, dur: float = 0.4) -> void:
-	fxs.append({"k": k, "pos": pos, "t": 0.0, "dur": dur, "sc": sc})
+func fx(k: String, pos: Vector2, sc: float = 1.0, dur: float = 0.4, col: String = "") -> void:
+	fxs.append({"k": k, "pos": pos, "t": 0.0, "dur": dur, "sc": sc, "col": _fx_col(col)})
+
+# identity colour -> readable effect tint (adaptive contrast): dark colours lift toward white, near-white ones darken a touch
+func _fx_col(hex: String) -> Color:
+	if hex == "" or not hex.begins_with("#"): return Color(0, 0, 0, 0)
+	var c := Color(hex)
+	var lum := 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+	var mx := maxf(c.r, maxf(c.g, c.b)); var mn := minf(c.r, minf(c.g, c.b))
+	var neutral := (mx - mn) < 0.12
+	if neutral and lum < 0.45: c = Color("8a98ad")   # near-black identity: steel tone so the burst stays visible
+	elif neutral and lum > 0.8: c = Color("aab4c4")  # near-white identity: cool grey so it does not vanish on bright arenas
+	elif lum < 0.35: c = c.lerp(Color.WHITE, (0.35 - lum) * 1.6)
+	return Color(c.r, c.g, c.b, 1.0)
 
 func sfx(name: String) -> void:
 	if not sound_on: return
@@ -283,6 +299,8 @@ func _disp(id: String) -> String:
 func _start_fight() -> void:
 	if arena_force != "": arena_id = arena_force
 	if OS.get_cmdline_user_args().has("austin"): p_id = "austin"
+	for fa in OS.get_cmdline_user_args():
+		if fa.begins_with("forcep="): p_id = fa.substr(7)
 	if e_id == "" or e_id == p_id:
 		var opts: Array = []
 		for r in roster: if r[0] != p_id: opts.append(r[0])
@@ -713,6 +731,12 @@ func _process(dt: float) -> void:
 	dt = min(dt, 0.033)
 	if shot != "":
 		shot_n += 1
+		if OS.get_cmdline_user_args().has("fxshow") and shot_n == shot_frame - 6 and scene == "fight":
+			var ids := ["khabib", "jones", "lesnar", "omega", "ronaldo", "nick", "frost", "ember"]
+			for i in ids.size():
+				var cc := String(GD[ids[i]].get("color", ""))
+				fx("burst", Vector2(70 + i * 115, 330), 1.3, 0.4, cc)
+				fx("shock", Vector2(70 + i * 115, 440), 1.2, 0.5, cc)
 		if shot_n == shot_frame:
 			get_viewport().get_texture().get_image().save_png("/tmp/shot_%s.png" % shot); get_tree().quit()
 	if scene != "fight":
@@ -851,11 +875,11 @@ func _start_move(f: F, name: String) -> void:
 		for dl in [0.0, 0.3, 0.6, 0.9]:
 			if dl == 0.0: fx("aura", Vector2(f.x, fy - 100), 1.4, 0.7)
 			else: get_tree().create_timer(dl).timeout.connect(func(): fx("aura", Vector2(f.x, f.y - 100), 1.4, 0.7))
-		fx("shock", Vector2(f.x, fy - 6), 2.0, 0.5)
+		fx("shock", Vector2(f.x, fy - 6), 2.0, 0.5, String(f.c.get("color", "")))
 		fx("thunder", Vector2(o.x, FLOOR - 115 * S), 2.0, 0.5)
 	if name == "spec" and String(f.c.color) == "#ff9a3c": fx("fireburst", Vector2(f.x + f.face * 70 * S, fy - 20 * S), 1.8, 0.5)
 	if name == "spec" and String(f.c.color) == "#ffe347": fx("lightning", Vector2(f.x + f.face * 70 * S, fy - 110 * S), 1.8, 0.5)
-	if name == "sup" or name == "spec": fx("burst", Vector2(f.x + f.face * 20 * S, fy - 110 * S), 2.0 if name == "sup" else 1.3, 0.4)
+	if name == "sup" or name == "spec": fx("burst", Vector2(f.x + f.face * 20 * S, fy - 110 * S), 2.0 if name == "sup" else 1.3, 0.4, String(f.c.get("color", "")))
 
 func _do_throw(f: F) -> void:
 	var d: F = e if f == p else p
@@ -1314,8 +1338,8 @@ func _draw_add() -> void:
 
 func _draw() -> void:
 	for g in [gt_num, gt_combo, gt_cut, gt_name, gt_menu]: g.items.clear(); g.queue_redraw()
-	add_l.queue_redraw(); flash_l.queue_redraw()
-	flash_draws.clear()
+	add_l.queue_redraw(); flash_l.queue_redraw(); tint_l.queue_redraw()
+	flash_draws.clear(); tint_draws.clear()
 	if scene != "fight": _draw_menu(); return
 	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 8
 	cam_off = off
@@ -1335,6 +1359,9 @@ func _draw() -> void:
 		var nfr: int = int(ft.get_width() / 192)
 		var fi: int = mini(nfr - 1, int(q.t / q.dur * nfr))
 		var sz: float = 192.0 * q.sc
+		if q.col.a > 0.0:
+			tint_draws.append({"tex": ft, "rect": Rect2(q.pos.x - sz / 2, q.pos.y - sz / 2, sz, sz), "src": Rect2(fi * 192, 0, 192, 192), "col": q.col})
+			continue
 		draw_texture_rect_region(ft, Rect2(q.pos.x - sz / 2, q.pos.y - sz / 2, sz, sz), Rect2(fi * 192, 0, 192, 192))
 	for q in texts:
 		draw_string(ThemeDB.fallback_font, Vector2(q.x - 40, q.y), q.s, HORIZONTAL_ALIGNMENT_CENTER, 80, q.sz, q.c)
@@ -1599,6 +1626,13 @@ class FlashL extends Node2D:
 			draw_texture_rect(it.tex, it.rect, false, Color(0.38, 0.38, 0.38, 1.0))
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
+class TintL extends Node2D:
+	var host: Node = null
+	func _draw() -> void:
+		if host == null: return
+		for it in host.tint_draws:
+			draw_texture_rect_region(it.tex, it.rect, it.src, it.col)
+
 class AddL extends Node2D:
 	var host: Node = null
 	func _draw() -> void:
@@ -1608,6 +1642,8 @@ class AddL extends Node2D:
 var win_l: WinL
 var flash_l: FlashL
 var flash_draws: Array = []
+var tint_draws: Array = []
+var tint_l: TintL
 var add_l: AddL
 var cel_t := 0.0
 var cel_on := false
