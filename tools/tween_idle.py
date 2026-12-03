@@ -2,7 +2,7 @@
 """Idle breathing frames from a REST pose (and optionally a PEAK pose). Localized warp, NO alpha crossfade.
 
   tween_idle.py REST.png OUTDIR [--peak PEAK.png] [--n 14] [--hip-y 340] [--top-y 95]
-                [--amp 6] [--chest 2.5] [--prefix yassin_idle_f] [--preview]
+                [--amp 6] [--chest 2.5] [--gain 1.0] [--prefix yassin_idle_f] [--preview]
 With --peak : a dense flow field is computed from PEAK to REST (OpenCV Farneback); every frame samples
               REST at p + t*flow(p), so colors always come from REST and the shape moves toward PEAK
               (no ghosting). Flow is smoothed, clamped (--max-disp) and faded to zero at the hip line.
@@ -64,7 +64,7 @@ def main():
     ap.add_argument('rest'); ap.add_argument('out'); ap.add_argument('--peak')
     ap.add_argument('--n', type=int, default=14); ap.add_argument('--hip-y', type=int, default=340)
     ap.add_argument('--top-y', type=int, default=95); ap.add_argument('--amp', type=float, default=6.0)
-    ap.add_argument('--chest', type=float, default=2.5); ap.add_argument('--max-disp', type=float, default=14.0)
+    ap.add_argument('--chest', type=float, default=2.5); ap.add_argument('--max-disp', type=float, default=14.0); ap.add_argument('--gain', type=float, default=1.0)
     ap.add_argument('--prefix', default='yassin_idle_f'); ap.add_argument('--preview', action='store_true', default=True)
     a = ap.parse_args()
     for p in [a.rest] + ([a.peak] if a.peak else []):
@@ -75,7 +75,7 @@ def main():
     if a.peak:
         peak = load(a.peak)
         if peak.shape != rest.shape: sys.exit('size mismatch rest/peak')
-        D = flow_field(rest, peak, a.hip_y, a.max_disp); src = 'flow(REST,PEAK)'
+        D = flow_field(rest, peak, a.hip_y, a.max_disp) * a.gain; src = 'flow(REST,PEAK)'
     else:
         D = synth_field(rest, a.hip_y, a.top_y, a.amp, a.chest); src = 'synthetic (REST only)'
     ts = curve(a.n); frames = []; rep = []
