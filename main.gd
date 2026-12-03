@@ -24,6 +24,9 @@ var newanim: AnimReader.FighterAnims = null   # new pipeline idle, Yassin only (
 var walkanim := false   # feature flag (default OFF): new Yassin walk_forward, run with walkanim=on
 const NEW_YASSIN_WALK := true   # Yassin-only default for the approved walk_forward; set false (or run with newwalk=off) for the old walk drawing
 var yassin_walk := NEW_YASSIN_WALK
+const NEW_YASSIN_BACK := false   # Yassin backward walk art: OFF until approved; run with newback=on to try it (staging)
+var yassin_back := NEW_YASSIN_BACK
+var walktest := OS.get_cmdline_user_args().has("walktest")   # test only: scripted walk + ground ticks, use with demo (walkback = backward)
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
 var afx_nx := 0
@@ -254,6 +257,7 @@ func _ready() -> void:
 		if ua.begins_with("pid="): p_id = ua.substr(4)
 		if ua == "walkanim=on": walkanim = true
 		if ua == "newwalk=off": yassin_walk = false
+		if ua == "newback=on": yassin_back = true
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
 		if ua.begins_with("eid="): e_id = ua.substr(4)
 		if ua.begins_with("shotn="): shot_frame = int(ua.substr(6))
@@ -709,6 +713,17 @@ func _ai2(dt: float) -> void:
 	# demo driver for the player side
 	var i := p.inp
 	for k in i: i[k] = false
+	if walktest:
+		var wb: bool = OS.get_cmdline_user_args().has("walkback")
+		for k in e.inp: e.inp[k] = false
+		e.x = 900.0; e.hp = e.maxhp; p.hp = p.maxhp
+		if (not wb and p.x > 760.0) or (wb and p.x < 200.0): p.x = 150.0 if not wb else 750.0; ai2_t = 0.6
+		ai2_t -= dt
+		if ai2_t <= 0.0:
+			if wb: i.l = true
+			else: i.r = true
+		print("WT %.3f %s %d %.4f" % [p.x, p.st, int(p.wfwd), p.walk_t])
+		return
 	if p.st == "ko" or e.st == "ko": return
 	ai2_t -= dt
 	if OS.get_cmdline_user_args().has("stundemo"):
@@ -1387,6 +1402,9 @@ func _draw() -> void:
 	draw_set_transform(off)
 	draw_rect(Rect2(0, 0, W, 90), Color(0, 0, 0, 0.35))
 	_draw_props()
+	if walktest:
+		for tx in range(0, int(W), 60):
+			draw_line(Vector2(tx, FLOOR), Vector2(tx, FLOOR + 22), Color(1, 1, 0), 2); draw_string(ThemeDB.fallback_font, Vector2(tx + 3, FLOOR + 40), str(tx), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 0))
 	_draw_fighter(p); _draw_fighter(e)
 	_draw_weapon(p); _draw_weapon(e)
 	for pr in projs:
@@ -1472,6 +1490,13 @@ func _draw_fighter(f: F) -> void:
 		var ns: float = newanim.game_scale
 		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * ns, ns))
 		draw_texture_rect_region(ac.texture, Rect2(-ac.pivot.x, -ac.pivot.y, 1024, 768), ac.src_rect(ac.frame_at(f.anim_t)))
+		draw_set_transform(Vector2.ZERO)
+		return
+	if yassin_back and newanim != null and f.cid == "yassin" and f.st == "walk" and not f.wfwd and newanim.has_anim("walk_backward") and not (pt_name != "" and f == p):
+		var bc: AnimReader.AnimClip = newanim.anims["walk_backward"]
+		var bns: float = newanim.game_scale
+		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * bns, bns))
+		draw_texture_rect_region(bc.texture, Rect2(-bc.pivot.x, -bc.pivot.y, 1024, 768), bc.src_rect(bc.frame_at(f.walk_t)))
 		draw_set_transform(Vector2.ZERO)
 		return
 	if (walkanim or yassin_walk) and newanim != null and f.cid == "yassin" and f.st == "walk" and f.wfwd and newanim.has_anim("walk_forward") and not (pt_name != "" and f == p):
