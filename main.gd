@@ -125,6 +125,7 @@ var busts := {}
 var set_icons := {}
 var arenas := {}
 var logo: Texture2D
+var wc_logo: Texture2D
 var music := {}
 var mplayer: AudioStreamPlayer
 var cur_music := ""
@@ -192,7 +193,7 @@ func _ready() -> void:
 	for r in roster:
 		var path := "res://ui/busts/%s.png" % r[0]
 		if ResourceLoader.exists(path): busts[r[0]] = load(path)
-	for bn in ["arcade", "versus", "training", "settings", "back"]:
+	for bn in ["arcade", "versus", "training", "settings", "back", "resume", "restart", "sound_on", "sound_off", "quit"]:
 		for sf in ["", "_selected"]:
 			var bp := "res://ui/btn/btn_%s%s.png" % [bn, sf]
 			if ResourceLoader.exists(bp): set_icons["btn_%s%s" % [bn, sf]] = load(bp)
@@ -201,7 +202,7 @@ func _ready() -> void:
 		if ResourceLoader.exists(ip): set_icons[ic] = load(ip)
 	for a in stage_ids:
 		arenas[a] = load("res://arenas/%s.jpg" % a)
-	logo = load("res://ui/logo.png")
+	logo = load("res://ui/logo.png"); wc_logo = load("res://ui/worlds_collide.png")
 	var jf := FileAccess.open("res://chars.json", FileAccess.READ)
 	CH = JSON.parse_string(jf.get_as_text())
 	var gf := FileAccess.open("res://gdata.json", FileAccess.READ)
@@ -379,7 +380,7 @@ func _mbtn(r: Rect2, label: String, selb: bool, hot: bool) -> void:
 	draw_string(tk, Vector2(r.position.x, by), label, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, Color("ffedc8"))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
-func _pause_btn_rect(i: int) -> Rect2: return Rect2(320, 196 + i * 56, 320, 46)
+func _pause_btn_rect(i: int) -> Rect2: return Rect2(370, 186 + i * 59, 220, 60)
 
 func _pause_pick(i: int) -> void:
 	match i:
@@ -426,8 +427,11 @@ func _draw_pause() -> void:
 	draw_string_outline(tk2, Vector2(tb.position.x, tb.position.y + 42), "PAUSED", HORIZONTAL_ALIGNMENT_CENTER, tb.size.x, 40, 6, Color(0, 0, 0, 0.8))
 	draw_string(tk2, Vector2(tb.position.x, tb.position.y + 42), "PAUSED", HORIZONTAL_ALIGNMENT_CENTER, tb.size.x, 40, Color.WHITE)
 	var labels := ["RESUME", "RESTART ROUND", "SOUND: " + ("ON" if sound_on else "OFF"), "QUIT TO MENU"]
+	var pkeys := ["resume", "restart", "sound_on" if sound_on else "sound_off", "quit"]
 	for i in 4:
-		_pbtn(_pause_btn_rect(i), labels[i], i == pause_idx, i == 0)
+		var pk: String = "btn_%s%s" % [pkeys[i], "_selected" if i == pause_idx else ""]
+		if set_icons.has(pk): draw_texture_rect(set_icons[pk], _pause_btn_rect(i), false)
+		else: _pbtn(_pause_btn_rect(i), labels[i], i == pause_idx, i == 0)
 
 func _apply_vols() -> void:
 	for b in [["Music", "music"], ["SFX", "sfx"], ["Voice", "voice"]]:
@@ -2078,6 +2082,7 @@ func _draw_menu() -> void:
 		draw_texture_rect(arenas["pyramids"], Rect2(0, 0, W, 540), false)
 		draw_rect(Rect2(0, 0, W, 540), Color(0, 0, 0, 0.12))
 		draw_texture_rect(logo, Rect2(285, 18, 390, 100), false)
+		draw_texture_rect(wc_logo, Rect2(330, 108, 300, 55), false)
 		for i in range(MENU_ITEMS.size()):
 			_mbtn(menu_rect(i), MENU_ITEMS[i], i == menu_idx, i == 0)
 		draw_string(ThemeDB.fallback_font, Vector2(0, 522), "UP/DOWN + ENTER or tap", HORIZONTAL_ALIGNMENT_CENTER, W, 15, Color(1, 1, 1, 0.55))
