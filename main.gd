@@ -716,8 +716,8 @@ func _ai2(dt: float) -> void:
 	if walktest:
 		var wb: bool = OS.get_cmdline_user_args().has("walkback")
 		for k in e.inp: e.inp[k] = false
-		e.x = 900.0; e.hp = e.maxhp; p.hp = p.maxhp
-		if (not wb and p.x > 760.0) or (wb and p.x < 200.0): p.x = 150.0 if not wb else 750.0; ai2_t = 0.6
+		e.x = 950.0; e.hp = e.maxhp; p.hp = p.maxhp
+		if (not wb and p.x > 760.0) or (wb and p.x < 160.0): p.x = 150.0 if not wb else 620.0; ai2_t = 0.6
 		ai2_t -= dt
 		if ai2_t <= 0.0:
 			if wb: i.l = true
