@@ -1,0 +1,20 @@
+{
+ "anim": "light_punch",
+ "sheet": "sprite_sheet.png",
+ "frames": 7,
+ "cols": 4,
+ "frame_size": [
+  1024,
+  768
+ ],
+ "fps": 12,
+ "loop": false,
+ "pivot": [
+  512,
+  704
+ ],
+ "phases": null,
+ "order": "row-major",
+ "grounded": true,
+ "note": "lp2: f2/f5/f6 redone by image agent; f5 forearm shortened 46px in processing (fist x 718); skin batch-corrected; rim despilled; assembled by split_sheet.py + processing, awaiting approval"
+}

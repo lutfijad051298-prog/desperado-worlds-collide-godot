@@ -24,6 +24,10 @@
   "walk_backward": {
    "dir": "animations/walk_backward",
    "loop": true
+  },
+  "light_punch": {
+   "dir": "animations/light_punch",
+   "loop": false
   }
  }
 }
