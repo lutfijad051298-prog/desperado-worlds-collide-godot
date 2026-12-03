@@ -1,0 +1,2 @@
+{ "id": "yassin", "schema": 1, "canvas": [1024, 768], "pivot": [512, 704], "height_px": 600, "game_scale": 0.405, "default_fps": 12,
+  "anims": { "idle": { "dir": "animations/idle", "loop": true } } }

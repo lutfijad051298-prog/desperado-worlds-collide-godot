@@ -21,7 +21,7 @@ func _init() -> void:
 	c2.frames = 6; c2.phases = {"startup": 1, "active": 2, "recovery": 3}
 	if c2.frame_by_progress(0.069 / tot, tm) != 0 or c2.frame_by_progress(0.07 / tot, tm) != 1 or c2.frame_by_progress(0.14 / tot, tm) != 3: print("FAIL: art count changed phase boundaries"); fails += 1
 	# staging idle: 14 frames at 12 FPS, loop closes
-	var sf := AnimReader.load_fighter("yassin_staging")
+	var sf := AnimReader.load_fighter("yassin")
 	if sf != null and sf.has_anim("idle"):
 		var sc: AnimReader.AnimClip = sf.anims["idle"]
 		if sc.frames != 14 or sc.fps != 12.0 or not sc.loop: print("FAIL: staging idle params"); fails += 1

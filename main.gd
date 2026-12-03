@@ -20,7 +20,8 @@ var avt := {}
 var bg: Node2D
 var addl: Node2D
 var cam_off := Vector2.ZERO
-var newanim: AnimReader.FighterAnims = null   # dev flag newanim=<folder>: new pipeline idle for Yassin (old system stays the fallback)
+var newanim: AnimReader.FighterAnims = null   # new pipeline idle, Yassin only (old system stays the fallback)
+const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
 var afx_nx := 0
 var FIN := {}
@@ -238,6 +239,7 @@ func _ready() -> void:
 	addl = Node2D.new(); addl.z_index = -1; add_child(addl)
 	var cm := CanvasItemMaterial.new(); cm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	addl.material = cm; addl.draw.connect(_draw_add)
+	if NEW_YASSIN_ANIM: newanim = AnimReader.load_fighter("yassin")   # null on any problem -> old drawing
 	for ua in OS.get_cmdline_user_args():
 		if ua.begins_with("diff="): ai_diff = ua.substr(5)
 		if ua.begins_with("arena="): arena_force = ua.substr(6)
@@ -245,7 +247,7 @@ func _ready() -> void:
 		if ua.begins_with("endtest="): endtest = ua.substr(8)
 		if ua.begins_with("foe="): foe_force = ua.substr(4)
 		if ua.begins_with("pid="): p_id = ua.substr(4)
-		if ua.begins_with("newanim="): newanim = AnimReader.load_fighter(ua.substr(8))
+		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
 		if ua.begins_with("eid="): e_id = ua.substr(4)
 		if ua.begins_with("shotn="): shot_frame = int(ua.substr(6))
 		if ua.begins_with("shot="): shot = ua.substr(5); scene = shot; scene_t = 0.0
@@ -1457,7 +1459,7 @@ func _draw_fighter(f: F) -> void:
 	if f.cid != "yassin" and CH.has(f.cid):
 		_draw_char(f); return
 	draw_circle(Vector2(f.x, FLOOR + 8), 34, Color(0, 0, 0, 0.35))
-	if newanim != null and f.st == "idle" and newanim.has_anim("idle") and not (pt_name != "" and f == p):
+	if newanim != null and f.cid == "yassin" and f.st == "idle" and newanim.has_anim("idle") and not (pt_name != "" and f == p):
 		var ac: AnimReader.AnimClip = newanim.anims["idle"]
 		var ns: float = newanim.game_scale
 		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * ns, ns))
