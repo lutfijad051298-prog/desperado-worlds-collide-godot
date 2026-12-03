@@ -22,6 +22,8 @@ var addl: Node2D
 var cam_off := Vector2.ZERO
 var newanim: AnimReader.FighterAnims = null   # new pipeline idle, Yassin only (old system stays the fallback)
 var walkanim := false   # feature flag (default OFF): new Yassin walk_forward, run with walkanim=on
+const NEW_YASSIN_WALK := true   # Yassin-only default for the approved walk_forward; set false (or run with newwalk=off) for the old walk drawing
+var yassin_walk := NEW_YASSIN_WALK
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
 var afx_nx := 0
@@ -251,6 +253,7 @@ func _ready() -> void:
 		if ua.begins_with("foe="): foe_force = ua.substr(4)
 		if ua.begins_with("pid="): p_id = ua.substr(4)
 		if ua == "walkanim=on": walkanim = true
+		if ua == "newwalk=off": yassin_walk = false
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
 		if ua.begins_with("eid="): e_id = ua.substr(4)
 		if ua.begins_with("shotn="): shot_frame = int(ua.substr(6))
@@ -1471,7 +1474,7 @@ func _draw_fighter(f: F) -> void:
 		draw_texture_rect_region(ac.texture, Rect2(-ac.pivot.x, -ac.pivot.y, 1024, 768), ac.src_rect(ac.frame_at(f.anim_t)))
 		draw_set_transform(Vector2.ZERO)
 		return
-	if walkanim and newanim != null and f.cid == "yassin" and f.st == "walk" and f.wfwd and newanim.has_anim("walk_forward") and not (pt_name != "" and f == p):
+	if (walkanim or yassin_walk) and newanim != null and f.cid == "yassin" and f.st == "walk" and f.wfwd and newanim.has_anim("walk_forward") and not (pt_name != "" and f == p):
 		var wc: AnimReader.AnimClip = newanim.anims["walk_forward"]
 		var wns: float = newanim.game_scale
 		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * wns, wns))
