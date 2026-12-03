@@ -20,6 +20,10 @@
   "walk_forward": {
    "dir": "animations/walk_forward",
    "loop": true
+  },
+  "walk_backward": {
+   "dir": "animations/walk_backward",
+   "loop": true
   }
  }
 }

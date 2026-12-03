@@ -1,0 +1,1 @@
+{"anim": "walk_backward", "sheet": "sprite_sheet.png", "frames": 8, "cols": 4, "frame_size": [1024, 768], "fps": 12, "loop": true, "pivot": [512, 704], "phases": null, "order": "row-major", "grounded": true, "note": "back6 candidate, global scale 1.6644, staging only, not approved; enabled only with newback=on"}
