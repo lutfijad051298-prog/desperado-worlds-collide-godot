@@ -1,0 +1,1 @@
+{"anim": "walk_forward", "sheet": "sprite_sheet.png", "frames": 8, "cols": 4, "frame_size": [1024, 768], "fps": 12, "loop": true, "pivot": [512, 704], "phases": null, "order": "row-major", "grounded": true, "note": "walk8c, skin-corrected to idle reference, global scale 1.5544; staging branch, not approved for main"}
