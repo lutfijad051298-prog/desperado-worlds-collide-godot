@@ -40,6 +40,10 @@
   "crouch_a": {
    "dir": "animations/crouch_a",
    "loop": false
+  },
+  "heavy_kick": {
+   "dir": "animations/heavy_kick",
+   "loop": false
   }
  }
 }

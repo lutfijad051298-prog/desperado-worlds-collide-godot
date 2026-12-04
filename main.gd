@@ -30,6 +30,8 @@ const NEW_YASSIN_PUNCH := false   # Yassin light punch art: OFF until approved; 
 var yassin_punch := NEW_YASSIN_PUNCH
 const NEW_YASSIN_CLOW := false   # Yassin crouch light art: OFF until approved; run with newclow=on to try it (staging)
 var yassin_clow := NEW_YASSIN_CLOW
+const NEW_YASSIN_HEAVY := false   # Yassin heavy kick art: OFF until approved; run with newheavy=on to try it (staging)
+var yassin_heavy := NEW_YASSIN_HEAVY
 var cr_t := 0.0   # crtest clock
 const NEW_YASSIN_CROUCH := false   # Yassin crouch enter/hold/exit art: OFF until approved; run with newcrouch=on to try it (staging)
 var yassin_crouch := NEW_YASSIN_CROUCH
@@ -270,6 +272,7 @@ func _ready() -> void:
 		if ua == "newback=on": yassin_back = true
 		if ua == "newpunch=on": yassin_punch = true
 		if ua == "newclow=on": yassin_clow = true
+		if ua == "newheavy=on": yassin_heavy = true
 		if ua == "newcrouch=on": yassin_crouch = true
 		if ua == "newcrouch=a": yassin_crouch = true; crouch_anim = "crouch_a"
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
@@ -747,6 +750,16 @@ func _ai2(dt: float) -> void:
 			ai2_t = 0.6
 			i.punch = true
 		print("PT %.3f %s %s %.4f" % [p.x, p.st, String(p.mv.get("name", "")), p.mv.get("t", 0.0)])
+		return
+	var kicktest := OS.get_cmdline_user_args().has("kicktest")   # test only: scripted heavy kick vs a pinned foe, use with demo
+	if kicktest:
+		for k in e.inp: e.inp[k] = false
+		e.x = p.x + 100.0; e.hp = e.maxhp; p.hp = p.maxhp
+		ai2_t -= dt
+		if ai2_t <= 0.0:
+			ai2_t = 1.2
+			i.kick = true
+		print("KT %.3f %s %s %.4f foehp %d" % [p.x, p.st, String(p.mv.get("name", "")), p.mv.get("t", 0.0), int(e.hp)])
 		return
 	var crtest := OS.get_cmdline_user_args().has("crtest")   # test only: crouch hold, crouch light, release, repeat; use with demo
 	if crtest:
@@ -1561,6 +1574,19 @@ func _draw_fighter(f: F) -> void:
 		else: pfr = clampi(5 + int((ptm - pm.su - pm.ac) / pm.re * 2.0), 5, 6)
 		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * pns, pns))
 		draw_texture_rect_region(pc.texture, Rect2(-pc.pivot.x, -pc.pivot.y, 1024, 768), pc.src_rect(pfr))
+		draw_set_transform(Vector2.ZERO)
+		return
+	if yassin_heavy and newanim != null and f.cid == "yassin" and f.st == "kick" and String(f.mv.get("name", "")) == "heavy" and newanim.has_anim("heavy_kick") and not (pt_name != "" and f == p):
+		var hc: AnimReader.AnimClip = newanim.anims["heavy_kick"]
+		var hns: float = newanim.game_scale
+		var hm: Dictionary = f.mv.m
+		var htm: float = f.mv.t
+		var hfr: int   # startup f1-4, full-extension f5 covers the live-hit window, recovery f6-10; engine owns timing
+		if htm < hm.su: hfr = clampi(int(htm / hm.su * 4.0), 0, 3)
+		elif htm < hm.su + hm.ac: hfr = 4
+		else: hfr = clampi(5 + int((htm - hm.su - hm.ac) / hm.re * 5.0), 5, 9)
+		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * hns, hns))
+		draw_texture_rect_region(hc.texture, Rect2(-hc.pivot.x, -hc.pivot.y, 1024, 768), hc.src_rect(hfr))
 		draw_set_transform(Vector2.ZERO)
 		return
 	if yassin_clow and newanim != null and f.cid == "yassin" and f.st == "low" and String(f.mv.get("name", "")) == "clight" and newanim.has_anim("crouch_light") and not (pt_name != "" and f == p):
