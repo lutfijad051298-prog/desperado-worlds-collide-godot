@@ -30,6 +30,9 @@ const NEW_YASSIN_PUNCH := false   # Yassin light punch art: OFF until approved; 
 var yassin_punch := NEW_YASSIN_PUNCH
 const NEW_YASSIN_CLOW := false   # Yassin crouch light art: OFF until approved; run with newclow=on to try it (staging)
 var yassin_clow := NEW_YASSIN_CLOW
+var cr_t := 0.0   # crtest clock
+const NEW_YASSIN_CROUCH := false   # Yassin crouch enter/hold/exit art: OFF until approved; run with newcrouch=on to try it (staging)
+var yassin_crouch := NEW_YASSIN_CROUCH
 var walktest := OS.get_cmdline_user_args().has("walktest")   # test only: scripted walk + ground ticks, use with demo (walkback = backward)
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
@@ -73,6 +76,8 @@ class F:
 	var victim: F = null
 	var cid := "yassin"
 	var cs := 0.0
+	var cxt := 99.0   # visual only: seconds since the crouch state ended
+	var lowt := 99.0  # visual only: seconds since a low move (crouch light) ended
 	var gu := 0.0
 	var dash_t := 0.0
 	var spd := 230.0
@@ -264,6 +269,7 @@ func _ready() -> void:
 		if ua == "newback=on": yassin_back = true
 		if ua == "newpunch=on": yassin_punch = true
 		if ua == "newclow=on": yassin_clow = true
+		if ua == "newcrouch=on": yassin_crouch = true
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
 		if ua.begins_with("eid="): e_id = ua.substr(4)
 		if ua.begins_with("shotn="): shot_frame = int(ua.substr(6))
@@ -739,6 +745,15 @@ func _ai2(dt: float) -> void:
 			ai2_t = 0.6
 			i.punch = true
 		print("PT %.3f %s %s %.4f" % [p.x, p.st, String(p.mv.get("name", "")), p.mv.get("t", 0.0)])
+		return
+	var crtest := OS.get_cmdline_user_args().has("crtest")   # test only: crouch hold, crouch light, release, repeat; use with demo
+	if crtest:
+		for k in e.inp: e.inp[k] = false
+		e.x = p.x + 75.0; e.hp = e.maxhp; p.hp = p.maxhp
+		cr_t = fmod(cr_t + dt, 3.4)
+		i.crouch = cr_t > 0.2 and cr_t < 2.4
+		if cr_t > 1.5 and cr_t < 1.56: i.punch = true
+		print("CR %.2f %s %s" % [cr_t, p.st, String(p.mv.get("name", ""))])
 		return
 	var clowtest := OS.get_cmdline_user_args().has("clowtest")   # test only: scripted crouch light vs a pinned foe, use with demo
 	if clowtest:
@@ -1559,6 +1574,19 @@ func _draw_fighter(f: F) -> void:
 		draw_texture_rect_region(cc.texture, Rect2(-cc.pivot.x, -cc.pivot.y, 1024, 768), cc.src_rect(cfr))
 		draw_set_transform(Vector2.ZERO)
 		return
+	if yassin_crouch and newanim != null and f.cid == "yassin" and newanim.has_anim("crouch") and not (pt_name != "" and f == p):
+		var kfr := -1   # cells 1-3 enter, 4-5 hold pair, 6-7 exit; visual only, engine timing untouched
+		if f.st == "crouch":
+			if f.lowt < 0.45 or f.cs >= 0.3: kfr = 3 + (int(f.anim_t * 2.5) % 2)
+			else: kfr = clampi(int(f.cs / 0.1), 0, 2)
+		elif f.st == "idle" and f.cxt < 0.14: kfr = clampi(5 + int(f.cxt / 0.07), 5, 6)
+		if kfr >= 0:
+			var kc: AnimReader.AnimClip = newanim.anims["crouch"]
+			var kns: float = newanim.game_scale
+			draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * kns, kns))
+			draw_texture_rect_region(kc.texture, Rect2(-kc.pivot.x, -kc.pivot.y, 1024, 768), kc.src_rect(kfr))
+			draw_set_transform(Vector2.ZERO)
+			return
 	var pk := _pick(f)
 	if pt_name != "" and f == p:
 		pt_t += get_process_delta_time(); pk = ["%s_%d" % [pt_name, int(pt_t * 2.5) % pt_n], 0, 0]
@@ -2375,6 +2403,10 @@ func _draw_char(f: F) -> void:
 	draw_circle(Vector2(f.x, FLOOR + 8), 34, Color(0, 0, 0, 0.35))
 	if f.st == "crouch": f.cs += get_process_delta_time()
 	else: f.cs = 0.0
+	if f.st == "crouch": f.cxt = 0.0
+	else: f.cxt += get_process_delta_time()
+	if f.st == "low": f.lowt = 0.0
+	else: f.lowt += get_process_delta_time()
 	var key := _pose_key(f)
 	if f.posk != "" and _has(f.cid, f.cid + "_" + f.posk): key = f.cid + "_" + f.posk
 	if not _has(f.cid, key):

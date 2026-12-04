@@ -32,6 +32,10 @@
   "crouch_light": {
    "dir": "animations/crouch_light",
    "loop": false
+  },
+  "crouch": {
+   "dir": "animations/crouch",
+   "loop": false
   }
  }
 }
