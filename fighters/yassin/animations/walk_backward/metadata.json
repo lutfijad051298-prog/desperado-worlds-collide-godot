@@ -1,1 +1,20 @@
-{"anim": "walk_backward", "sheet": "sprite_sheet.png", "frames": 8, "cols": 4, "frame_size": [1024, 768], "fps": 12, "loop": true, "pivot": [512, 704], "phases": null, "order": "row-major", "grounded": true, "note": "back8 candidate: back6 torsos + localized leg warps (f1/f2/f8 rear foot only +13/+33/-6, f4-f7 lower-body shear below belt -47/-22/+3/+34 frame px, f3 keep) + skin-only correction toward idle; staging only, not approved; enabled only with newback=on"}
+{
+ "anim": "walk_backward",
+ "sheet": "sprite_sheet.png",
+ "frames": 8,
+ "cols": 4,
+ "frame_size": [
+  1024,
+  768
+ ],
+ "fps": 12,
+ "loop": true,
+ "pivot": [
+  512,
+  704
+ ],
+ "phases": null,
+ "order": "row-major",
+ "grounded": true,
+ "note": "back8 candidate: back6 torsos + localized leg warps (f1/f2/f8 rear foot only +13/+33/-6, f4-f7 lower-body shear below belt -47/-22/+3/+34 frame px, f3 keep) + skin-only correction toward idle; staging only, not approved; enabled only with newback=on | R27 size variant A: visual scale x0.80 about (512,703)"
+}
