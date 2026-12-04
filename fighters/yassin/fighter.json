@@ -36,6 +36,10 @@
   "crouch": {
    "dir": "animations/crouch",
    "loop": false
+  },
+  "crouch_a": {
+   "dir": "animations/crouch_a",
+   "loop": false
   }
  }
 }

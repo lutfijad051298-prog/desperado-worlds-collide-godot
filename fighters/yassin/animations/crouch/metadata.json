@@ -16,5 +16,5 @@
  "phases": null,
  "order": "row-major",
  "grounded": true,
- "note": "cc1: 1-3 enter, 4-5 hold pair, 6-7 exit; scale 1.56, boot-centre anchored at x 475; rim despilled; awaiting approval"
+ "note": "cc1 cells 1-3,6-7 + cc2 cells 4-5 rescaled to hold height 385; scale 1.56 elsewhere; boot-centre x 475; awaiting approval"
 }

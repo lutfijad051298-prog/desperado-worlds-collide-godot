@@ -33,6 +33,7 @@ var yassin_clow := NEW_YASSIN_CLOW
 var cr_t := 0.0   # crtest clock
 const NEW_YASSIN_CROUCH := false   # Yassin crouch enter/hold/exit art: OFF until approved; run with newcrouch=on to try it (staging)
 var yassin_crouch := NEW_YASSIN_CROUCH
+var crouch_anim := "crouch"   # newcrouch=a picks the same-scale variant crouch_a for comparison
 var walktest := OS.get_cmdline_user_args().has("walktest")   # test only: scripted walk + ground ticks, use with demo (walkback = backward)
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
@@ -270,6 +271,7 @@ func _ready() -> void:
 		if ua == "newpunch=on": yassin_punch = true
 		if ua == "newclow=on": yassin_clow = true
 		if ua == "newcrouch=on": yassin_crouch = true
+		if ua == "newcrouch=a": yassin_crouch = true; crouch_anim = "crouch_a"
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
 		if ua.begins_with("eid="): e_id = ua.substr(4)
 		if ua.begins_with("shotn="): shot_frame = int(ua.substr(6))
@@ -1574,14 +1576,14 @@ func _draw_fighter(f: F) -> void:
 		draw_texture_rect_region(cc.texture, Rect2(-cc.pivot.x, -cc.pivot.y, 1024, 768), cc.src_rect(cfr))
 		draw_set_transform(Vector2.ZERO)
 		return
-	if yassin_crouch and newanim != null and f.cid == "yassin" and newanim.has_anim("crouch") and not (pt_name != "" and f == p):
+	if yassin_crouch and newanim != null and f.cid == "yassin" and newanim.has_anim(crouch_anim) and not (pt_name != "" and f == p):
 		var kfr := -1   # cells 1-3 enter, 4-5 hold pair, 6-7 exit; visual only, engine timing untouched
 		if f.st == "crouch":
 			if f.lowt < 0.45 or f.cs >= 0.3: kfr = 3 + (int(f.anim_t * 2.5) % 2)
 			else: kfr = clampi(int(f.cs / 0.1), 0, 2)
 		elif f.st == "idle" and f.cxt < 0.14: kfr = clampi(5 + int(f.cxt / 0.07), 5, 6)
 		if kfr >= 0:
-			var kc: AnimReader.AnimClip = newanim.anims["crouch"]
+			var kc: AnimReader.AnimClip = newanim.anims[crouch_anim]
 			var kns: float = newanim.game_scale
 			draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * kns, kns))
 			draw_texture_rect_region(kc.texture, Rect2(-kc.pivot.x, -kc.pivot.y, 1024, 768), kc.src_rect(kfr))
