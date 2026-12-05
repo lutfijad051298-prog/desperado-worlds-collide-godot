@@ -1,0 +1,20 @@
+{
+ "anim": "crouch_light",
+ "sheet": "sprite_sheet.png",
+ "frames": 7,
+ "cols": 4,
+ "frame_size": [
+  1024,
+  768
+ ],
+ "fps": 12,
+ "loop": false,
+ "pivot": [
+  512,
+  704
+ ],
+ "phases": null,
+ "order": "row-major",
+ "grounded": true,
+ "note": "cl3: cl2 with f3 redo; rim despilled; no skin correction; awaiting approval | R25 palette match to idle (pants olive, boots black, skin) + scale 0.91 on hold/crouch-strike cells | R25 palette match to idle (pants olive, boots black, skin) + scale 0.91 on hold/crouch-strike cells | R25 palette match to idle (pants olive, boots black, skin) + scale 0.91 on hold/crouch-strike cells | R25 palette match to idle (pants olive, boots black, skin) + scale 0.91 on hold/crouch-strike cells | R25 palette match to idle (pants olive, boots black, skin) + scale 0.91 on hold/crouch-strike cells | R26 original palette restored (idle gets recolored instead); scale 0.91 on hold/crouch-strike cells"
+}

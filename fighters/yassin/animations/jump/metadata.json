@@ -1,0 +1,20 @@
+{
+ "anim": "jump",
+ "sheet": "sprite_sheet.png",
+ "frames": 10,
+ "cols": 4,
+ "frame_size": [
+  1024,
+  768
+ ],
+ "fps": 12,
+ "loop": false,
+ "pivot": [
+  512,
+  704
+ ],
+ "phases": null,
+ "order": "row-major",
+ "grounded": false,
+ "note": "jump v2 from art agent, raw 1:1 (no resize), constant x offset +325 from the source canvas, each frame's lowest sole pixel on y=703 (arc offsets dropped, the engine supplies the arc); assembled by script, visual only, awaiting approval"
+}

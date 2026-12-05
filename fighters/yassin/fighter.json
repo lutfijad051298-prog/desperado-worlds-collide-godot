@@ -28,6 +28,22 @@
   "light_punch": {
    "dir": "animations/light_punch",
    "loop": false
+  },
+  "crouch_light": {
+   "dir": "animations/crouch_light",
+   "loop": false
+  },
+  "crouch": {
+   "dir": "animations/crouch",
+   "loop": false
+  },
+  "heavy_kick": {
+   "dir": "animations/heavy_kick",
+   "loop": false
+  },
+  "jump": {
+   "dir": "animations/jump",
+   "loop": false
   }
  }
 }

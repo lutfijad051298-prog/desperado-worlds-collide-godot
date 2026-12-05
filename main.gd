@@ -28,6 +28,14 @@ const NEW_YASSIN_BACK := false   # Yassin backward walk art: OFF until approved;
 var yassin_back := NEW_YASSIN_BACK
 const NEW_YASSIN_PUNCH := false   # Yassin light punch art: OFF until approved; run with newpunch=on to try it (staging)
 var yassin_punch := NEW_YASSIN_PUNCH
+const NEW_YASSIN_CLOW := true   # Yassin crouch light art: approved (Ahmad, Dec 5); set false (or run with newclow=off) for the old drawing
+var yassin_clow := NEW_YASSIN_CLOW
+const NEW_YASSIN_HEAVY := false   # Yassin heavy kick art: merged but OFF - art fixes (f3/f4/f6/f7 height, palette) still open; run with newheavy=on to see it
+var yassin_heavy := NEW_YASSIN_HEAVY
+const NEW_YASSIN_JUMP := true   # Yassin jump v2 art: approved (Ahmad, Dec 5); set false (or run with newjump=off) for the old drawing
+var yassin_jump := NEW_YASSIN_JUMP
+const NEW_YASSIN_CROUCH := true   # Yassin crouch enter/hold/exit art: approved (Ahmad, Dec 5); set false (or run with newcrouch=off) for the old drawing
+var yassin_crouch := NEW_YASSIN_CROUCH
 var walktest := OS.get_cmdline_user_args().has("walktest")   # test only: scripted walk + ground ticks, use with demo (walkback = backward)
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
@@ -71,6 +79,10 @@ class F:
 	var victim: F = null
 	var cid := "yassin"
 	var cs := 0.0
+	var cxt := 99.0   # visual only: seconds since the crouch state ended
+	var jprev := ""   # visual only: previous state, to spot a landing
+	var jlnd := 99.0  # visual only: seconds since a jump landing
+	var lowt := 99.0  # visual only: seconds since a low move (crouch light) ended
 	var gu := 0.0
 	var dash_t := 0.0
 	var spd := 230.0
@@ -261,6 +273,13 @@ func _ready() -> void:
 		if ua == "newwalk=off": yassin_walk = false
 		if ua == "newback=on": yassin_back = true
 		if ua == "newpunch=on": yassin_punch = true
+		if ua == "newclow=on": yassin_clow = true
+		if ua == "newclow=off": yassin_clow = false
+		if ua == "newheavy=on": yassin_heavy = true
+		if ua == "newjump=on": yassin_jump = true
+		if ua == "newjump=off": yassin_jump = false
+		if ua == "newcrouch=on": yassin_crouch = true
+		if ua == "newcrouch=off": yassin_crouch = false
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
 		if ua.begins_with("eid="): e_id = ua.substr(4)
 		if ua.begins_with("shotn="): shot_frame = int(ua.substr(6))
@@ -1498,6 +1517,31 @@ func _draw_fighter(f: F) -> void:
 	if f.cid != "yassin" and CH.has(f.cid):
 		_draw_char(f); return
 	draw_circle(Vector2(f.x, FLOOR + 8), 34, Color(0, 0, 0, 0.35))
+	if yassin_jump and newanim != null and f.cid == "yassin" and newanim.has_anim("jump") and not (pt_name != "" and f == p):
+		# visual only: the engine owns the jump physics and the landing; frames follow the existing vy and a landing timer
+		if f.jprev == "jump" and f.st != "jump": f.jlnd = 0.0
+		else: f.jlnd += get_process_delta_time()
+		f.jprev = f.st
+		var jfr := -1
+		if f.st == "jump" and f.mv.is_empty():
+			var vj: float = float(f.c.jump) * S
+			var jp: float = clampf((f.vy + vj) / (2.0 * vj), 0.0, 1.0)   # 0 at takeoff, 0.5 at apex, 1 at touchdown
+			if jp < 0.05: jfr = 0
+			elif jp < 0.2: jfr = 1
+			elif jp < 0.38: jfr = 2
+			elif jp < 0.47: jfr = 3
+			elif jp < 0.58: jfr = 4
+			elif jp < 0.8: jfr = 5
+			else: jfr = 6
+		elif f.st == "idle" and f.mv.is_empty() and f.jlnd < 0.2:
+			jfr = 7 if f.jlnd < 0.05 else (8 if f.jlnd < 0.12 else 9)
+		if jfr >= 0:
+			var jc: AnimReader.AnimClip = newanim.anims["jump"]
+			var jns: float = newanim.game_scale
+			draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * jns, jns))
+			draw_texture_rect_region(jc.texture, Rect2(-jc.pivot.x, -jc.pivot.y, 1024, 768), jc.src_rect(jfr))
+			draw_set_transform(Vector2.ZERO)
+			return
 	if newanim != null and f.cid == "yassin" and f.st == "idle" and newanim.has_anim("idle") and not (pt_name != "" and f == p):
 		var ac: AnimReader.AnimClip = newanim.anims["idle"]
 		var ns: float = newanim.game_scale
@@ -1532,6 +1576,45 @@ func _draw_fighter(f: F) -> void:
 		draw_texture_rect_region(pc.texture, Rect2(-pc.pivot.x, -pc.pivot.y, 1024, 768), pc.src_rect(pfr))
 		draw_set_transform(Vector2.ZERO)
 		return
+	if yassin_heavy and newanim != null and f.cid == "yassin" and f.st == "kick" and String(f.mv.get("name", "")) == "heavy" and newanim.has_anim("heavy_kick") and not (pt_name != "" and f == p):
+		var hc: AnimReader.AnimClip = newanim.anims["heavy_kick"]
+		var hns: float = newanim.game_scale
+		var hm: Dictionary = f.mv.m
+		var htm: float = f.mv.t
+		var hfr: int   # startup f1-4, full-extension f5 covers the live-hit window, recovery f6-10; engine owns timing
+		if htm < hm.su: hfr = clampi(int(htm / hm.su * 4.0), 0, 3)
+		elif htm < hm.su + hm.ac: hfr = 4
+		else: hfr = clampi(5 + int((htm - hm.su - hm.ac) / hm.re * 5.0), 5, 9)
+		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * hns, hns))
+		draw_texture_rect_region(hc.texture, Rect2(-hc.pivot.x, -hc.pivot.y, 1024, 768), hc.src_rect(hfr))
+		draw_set_transform(Vector2.ZERO)
+		return
+	if yassin_clow and newanim != null and f.cid == "yassin" and f.st == "low" and String(f.mv.get("name", "")) == "clight" and newanim.has_anim("crouch_light") and not (pt_name != "" and f == p):
+		var cc: AnimReader.AnimClip = newanim.anims["crouch_light"]
+		var cns: float = newanim.game_scale
+		var cm: Dictionary = f.mv.m
+		var ctm: float = f.mv.t
+		var cfr: int   # impact pose (f4, index 3) covers the live-hit window exactly; engine owns timing
+		if ctm < cm.su: cfr = clampi(int(ctm / cm.su * 3.0), 0, 2)
+		elif ctm < cm.su + cm.ac: cfr = 3
+		else: cfr = clampi(4 + int((ctm - cm.su - cm.ac) / cm.re * 3.0), 4, 6)
+		draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * cns, cns))
+		draw_texture_rect_region(cc.texture, Rect2(-cc.pivot.x, -cc.pivot.y, 1024, 768), cc.src_rect(cfr))
+		draw_set_transform(Vector2.ZERO)
+		return
+	if yassin_crouch and newanim != null and f.cid == "yassin" and newanim.has_anim("crouch") and not (pt_name != "" and f == p):
+		var kfr := -1   # cells 1-3 enter, 4-5 hold pair, 6-7 exit; visual only, engine timing untouched
+		if f.st == "crouch":
+			if f.lowt < 0.45 or f.cs >= 0.3: kfr = 3 + (int(f.anim_t * 2.5) % 2)
+			else: kfr = clampi(int(f.cs / 0.1), 0, 2)
+		elif f.st == "idle" and f.cxt < 0.14: kfr = clampi(5 + int(f.cxt / 0.07), 5, 6)
+		if kfr >= 0:
+			var kc: AnimReader.AnimClip = newanim.anims["crouch"]
+			var kns: float = newanim.game_scale
+			draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * kns, kns))
+			draw_texture_rect_region(kc.texture, Rect2(-kc.pivot.x, -kc.pivot.y, 1024, 768), kc.src_rect(kfr))
+			draw_set_transform(Vector2.ZERO)
+			return
 	var pk := _pick(f)
 	if pt_name != "" and f == p:
 		pt_t += get_process_delta_time(); pk = ["%s_%d" % [pt_name, int(pt_t * 2.5) % pt_n], 0, 0]
@@ -2348,6 +2431,10 @@ func _draw_char(f: F) -> void:
 	draw_circle(Vector2(f.x, FLOOR + 8), 34, Color(0, 0, 0, 0.35))
 	if f.st == "crouch": f.cs += get_process_delta_time()
 	else: f.cs = 0.0
+	if f.st == "crouch": f.cxt = 0.0
+	else: f.cxt += get_process_delta_time()
+	if f.st == "low": f.lowt = 0.0
+	else: f.lowt += get_process_delta_time()
 	var key := _pose_key(f)
 	if f.posk != "" and _has(f.cid, f.cid + "_" + f.posk): key = f.cid + "_" + f.posk
 	if not _has(f.cid, key):
