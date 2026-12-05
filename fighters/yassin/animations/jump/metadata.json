@@ -16,5 +16,5 @@
  "phases": null,
  "order": "row-major",
  "grounded": false,
- "note": "jump10 from art agent: source frames upscaled x1.59 (head width matched to std2, 71.5/45), soles on y=703, torso centroid x=512; assembled by script, visual only, awaiting approval"
+ "note": "jump v2 from art agent, raw 1:1 (no resize), constant x offset +325 from the source canvas, each frame's lowest sole pixel on y=703 (arc offsets dropped, the engine supplies the arc); assembled by script, visual only, awaiting approval"
 }
