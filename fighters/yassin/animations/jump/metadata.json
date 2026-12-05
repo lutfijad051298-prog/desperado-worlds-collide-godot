@@ -1,0 +1,20 @@
+{
+ "anim": "jump",
+ "sheet": "sprite_sheet.png",
+ "frames": 10,
+ "cols": 4,
+ "frame_size": [
+  1024,
+  768
+ ],
+ "fps": 12,
+ "loop": false,
+ "pivot": [
+  512,
+  704
+ ],
+ "phases": null,
+ "order": "row-major",
+ "grounded": false,
+ "note": "jump10 from art agent: source frames upscaled x1.59 (head width matched to std2, 71.5/45), soles on y=703, torso centroid x=512; assembled by script, visual only, awaiting approval"
+}

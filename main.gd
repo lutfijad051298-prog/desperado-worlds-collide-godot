@@ -32,6 +32,8 @@ const NEW_YASSIN_CLOW := false   # Yassin crouch light art: OFF until approved; 
 var yassin_clow := NEW_YASSIN_CLOW
 const NEW_YASSIN_HEAVY := false   # Yassin heavy kick art: OFF until approved; run with newheavy=on to try it (staging)
 var yassin_heavy := NEW_YASSIN_HEAVY
+const NEW_YASSIN_JUMP := false   # Yassin jump art: OFF until approved; run with newjump=on to try it (staging)
+var yassin_jump := NEW_YASSIN_JUMP
 var cr_t := 0.0   # crtest clock
 const NEW_YASSIN_CROUCH := false   # Yassin crouch enter/hold/exit art: OFF until approved; run with newcrouch=on to try it (staging)
 var yassin_crouch := NEW_YASSIN_CROUCH
@@ -80,6 +82,8 @@ class F:
 	var cid := "yassin"
 	var cs := 0.0
 	var cxt := 99.0   # visual only: seconds since the crouch state ended
+	var jprev := ""   # visual only: previous state, to spot a landing
+	var jlnd := 99.0  # visual only: seconds since a jump landing
 	var lowt := 99.0  # visual only: seconds since a low move (crouch light) ended
 	var gu := 0.0
 	var dash_t := 0.0
@@ -273,6 +277,7 @@ func _ready() -> void:
 		if ua == "newpunch=on": yassin_punch = true
 		if ua == "newclow=on": yassin_clow = true
 		if ua == "newheavy=on": yassin_heavy = true
+		if ua == "newjump=on": yassin_jump = true
 		if ua == "newcrouch=on": yassin_crouch = true
 		if ua == "newcrouch=a": yassin_crouch = true; crouch_anim = "crouch_a"
 		if ua.begins_with("newanim="): newanim = null if ua.substr(8) == "off" else AnimReader.load_fighter(ua.substr(8))
@@ -750,6 +755,16 @@ func _ai2(dt: float) -> void:
 			ai2_t = 0.6
 			i.punch = true
 		print("PT %.3f %s %s %.4f" % [p.x, p.st, String(p.mv.get("name", "")), p.mv.get("t", 0.0)])
+		return
+	var jumptest := OS.get_cmdline_user_args().has("jumptest")   # test only: scripted jumps with a far foe, use with demo
+	if jumptest:
+		for k in e.inp: e.inp[k] = false
+		e.x = p.x + 420.0 if p.x < 400.0 else p.x - 420.0; e.hp = e.maxhp; p.hp = p.maxhp
+		ai2_t -= dt
+		if ai2_t <= 0.0:
+			ai2_t = 1.4
+			i.jump = true
+		print("JT %.3f %s %.1f %.1f" % [p.x, p.st, p.y, p.vy])
 		return
 	var kicktest := OS.get_cmdline_user_args().has("kicktest")   # test only: scripted heavy kick vs a pinned foe, use with demo
 	if kicktest:
@@ -1542,6 +1557,31 @@ func _draw_fighter(f: F) -> void:
 	if f.cid != "yassin" and CH.has(f.cid):
 		_draw_char(f); return
 	draw_circle(Vector2(f.x, FLOOR + 8), 34, Color(0, 0, 0, 0.35))
+	if yassin_jump and newanim != null and f.cid == "yassin" and newanim.has_anim("jump") and not (pt_name != "" and f == p):
+		# visual only: the engine owns the jump physics and the landing; frames follow the existing vy and a landing timer
+		if f.jprev == "jump" and f.st != "jump": f.jlnd = 0.0
+		else: f.jlnd += get_process_delta_time()
+		f.jprev = f.st
+		var jfr := -1
+		if f.st == "jump" and f.mv.is_empty():
+			var vj: float = float(f.c.jump) * S
+			var jp: float = clampf((f.vy + vj) / (2.0 * vj), 0.0, 1.0)   # 0 at takeoff, 0.5 at apex, 1 at touchdown
+			if jp < 0.05: jfr = 0
+			elif jp < 0.2: jfr = 1
+			elif jp < 0.38: jfr = 2
+			elif jp < 0.47: jfr = 3
+			elif jp < 0.58: jfr = 4
+			elif jp < 0.8: jfr = 5
+			else: jfr = 6
+		elif f.st == "idle" and f.mv.is_empty() and f.jlnd < 0.2:
+			jfr = 7 if f.jlnd < 0.05 else (8 if f.jlnd < 0.12 else 9)
+		if jfr >= 0:
+			var jc: AnimReader.AnimClip = newanim.anims["jump"]
+			var jns: float = newanim.game_scale
+			draw_set_transform(Vector2(f.x, f.y), 0, Vector2(f.face * jns, jns))
+			draw_texture_rect_region(jc.texture, Rect2(-jc.pivot.x, -jc.pivot.y, 1024, 768), jc.src_rect(jfr))
+			draw_set_transform(Vector2.ZERO)
+			return
 	if newanim != null and f.cid == "yassin" and f.st == "idle" and newanim.has_anim("idle") and not (pt_name != "" and f == p):
 		var ac: AnimReader.AnimClip = newanim.anims["idle"]
 		var ns: float = newanim.game_scale

@@ -44,6 +44,10 @@
   "heavy_kick": {
    "dir": "animations/heavy_kick",
    "loop": false
+  },
+  "jump": {
+   "dir": "animations/jump",
+   "loop": false
   }
  }
 }
