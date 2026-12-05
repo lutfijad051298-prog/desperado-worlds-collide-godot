@@ -1,1 +1,20 @@
-{ "anim": "idle", "sheet": "sprite_sheet.png", "frames": 14, "cols": 4, "frame_size": [1024, 768], "fps": 12, "loop": true, "pivot": [512, 704], "phases": null, "order": "row-major", "grounded": true, "note": "Option C gain 2 from v2c rest + peak, approved by the Master (Review 9/10)" }
+{
+ "anim": "idle",
+ "sheet": "sprite_sheet.png",
+ "frames": 14,
+ "cols": 4,
+ "frame_size": [
+  1024,
+  768
+ ],
+ "fps": 12,
+ "loop": true,
+ "pivot": [
+  512,
+  704
+ ],
+ "phases": null,
+ "order": "row-major",
+ "grounded": true,
+ "note": "Option C gain 2 from v2c rest + peak, approved by the Master (Review 9/10) | R26 recolored to the khaki/brown palette of walk_backward, light_punch, crouch, crouch_light"
+}

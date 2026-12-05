@@ -1,1 +1,20 @@
-{"anim": "walk_forward", "sheet": "sprite_sheet.png", "frames": 8, "cols": 4, "frame_size": [1024, 768], "fps": 12, "loop": true, "pivot": [512, 704], "phases": null, "order": "row-major", "grounded": true, "note": "walk8d, skin-corrected, global scale 1.5915; approved Master Review 19; Yassin-only default via NEW_YASSIN_WALK, dev flag walkanim stays off"}
+{
+ "anim": "walk_forward",
+ "sheet": "sprite_sheet.png",
+ "frames": 8,
+ "cols": 4,
+ "frame_size": [
+  1024,
+  768
+ ],
+ "fps": 12,
+ "loop": true,
+ "pivot": [
+  512,
+  704
+ ],
+ "phases": null,
+ "order": "row-major",
+ "grounded": true,
+ "note": "walk8d, skin-corrected, global scale 1.5915; approved Master Review 19; Yassin-only default via NEW_YASSIN_WALK, dev flag walkanim stays off | R26 recolored to the khaki/brown palette of walk_backward, light_punch, crouch, crouch_light"
+}
