@@ -30,7 +30,7 @@ const NEW_YASSIN_PUNCH := false   # Yassin light punch art: OFF until approved; 
 var yassin_punch := NEW_YASSIN_PUNCH
 const NEW_YASSIN_CLOW := true   # Yassin crouch light art: approved (Ahmad, Dec 5); set false (or run with newclow=off) for the old drawing
 var yassin_clow := NEW_YASSIN_CLOW
-const NEW_YASSIN_HEAVY := false   # Yassin heavy kick art: merged but OFF - art fixes (f3/f4/f6/f7 height, palette) still open; run with newheavy=on to see it
+const NEW_YASSIN_HEAVY := true   # Yassin heavy kick art: corrected frames (R27) approved; set false (or run with newheavy=off) for the old drawing
 var yassin_heavy := NEW_YASSIN_HEAVY
 const NEW_YASSIN_JUMP := true   # Yassin jump v2 art: approved (Ahmad, Dec 5); set false (or run with newjump=off) for the old drawing
 var yassin_jump := NEW_YASSIN_JUMP
@@ -276,6 +276,7 @@ func _ready() -> void:
 		if ua == "newclow=on": yassin_clow = true
 		if ua == "newclow=off": yassin_clow = false
 		if ua == "newheavy=on": yassin_heavy = true
+		if ua == "newheavy=off": yassin_heavy = false
 		if ua == "newjump=on": yassin_jump = true
 		if ua == "newjump=off": yassin_jump = false
 		if ua == "newcrouch=on": yassin_crouch = true
