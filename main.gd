@@ -111,6 +111,9 @@ class F:
 	var posk := ""
 	var gy := 0.0
 	var grot := 0.0
+	var ko_air := 0.0    # render only: length of the knockout arc, so the fall frames pace across it
+	var fade_key := ""   # render only: a second pose cross-faded over the current drawing
+	var fade_a := 0.0
 	var kd_t := -1.0   # render only: seconds since a knockdown body hit the floor (-1 = not down)
 	var ai := {}
 	var human := false
@@ -556,6 +559,7 @@ func _btn_layout() -> void:
 func _reset_round() -> void:
 	p.x = 240 * S; e.x = 560 * S
 	projs.clear(); texts.clear(); _spawn_props(); FIN = {}; p.posk = ""; e.posk = ""; p.gy = 0.0; e.gy = 0.0; p.grot = 0.0; e.grot = 0.0; hitstop = 0.0; koslow = 0.0
+	p.fade_key = ""; e.fade_key = ""; p.fade_a = 0.0; e.fade_a = 0.0; p.ko_air = 0.0; e.ko_air = 0.0
 	for f in [p, e]:
 		f.y = FLOOR; f.vx = 0; f.vy = 0; f.hp = f.maxhp; f.trail = f.maxhp; f.st = "idle"; f.t = 0; f.atk = ""; f.victim = null; f.mv = {}; f.stun = 0.0; f.knock = 0.0; f.combo = 0; f.combo_t = 0.0; f.chain = 0; f.can_cancel = false; f.guard = 0.0; f.meter = 0.0; f.crouch = false; f.weapon = 0; f.ai = {}
 	p.face = 1; e.face = -1
@@ -571,7 +575,7 @@ func _reset_round() -> void:
 func _round_break_step(dt: float) -> void:
 	rb_t += dt
 	if rb_loser == null: return
-	if rb_t > 1.10:
+	if rb_t > 0.78:
 		if rb_loser.st == "ko":
 			rb_loser.st = "getup"; rb_loser.gu = 2.0; rb_loser.stun = 0.0
 			rb_loser.y = FLOOR; rb_loser.vy = 0.0; rb_loser.knock = 0.0; rb_loser.anim_t = 0.0
@@ -579,20 +583,25 @@ func _round_break_step(dt: float) -> void:
 		# 0.95 s rise in four beats: flat on the floor, torso lifting off it, up onto a knee,
 		# hunched over the knee, then standing. The ko pose is rotated up around the feet so the
 		# body leaves the floor continuously instead of snapping to a standing frame.
-		var k: float = rb_t - 1.10
-		if k < 0.30:
+		var k: float = rb_t - 0.78
+		if k < 0.34:
 			rb_loser.posk = "ko"
-			rb_loser.grot = -0.62 * (k / 0.30)
+			rb_loser.grot = 0.62 * (k / 0.34)
+			if k > 0.22:
+				rb_loser.fade_key = rb_loser.cid + "_crouch"
+				rb_loser.fade_a = clampf((k - 0.22) / 0.12, 0.0, 1.0)
+			else:
+				rb_loser.fade_key = ""; rb_loser.fade_a = 0.0
 		elif k < 0.55:
 			if rb_loser.posk != "crouch":
 				fx("dust", Vector2(rb_loser.x, FLOOR - 18), 1.0, 0.5); sfx("grab")
-			rb_loser.posk = "crouch"; rb_loser.grot = 0.0
+			rb_loser.posk = "crouch"; rb_loser.grot = 0.0; rb_loser.fade_key = ""; rb_loser.fade_a = 0.0
 		elif k < 0.80:
-			rb_loser.posk = "hit"; rb_loser.grot = 0.0
+			rb_loser.posk = "hit"; rb_loser.grot = 0.0; rb_loser.fade_key = ""; rb_loser.fade_a = 0.0
 		else:
-			rb_loser.posk = ""; rb_loser.grot = 0.0
+			rb_loser.posk = ""; rb_loser.grot = 0.0; rb_loser.fade_key = ""; rb_loser.fade_a = 0.0
 		if k > 0.95:
-			rb_loser.posk = ""; rb_loser.grot = 0.0; rb_loser.st = "idle"; rb_loser.mv = {}; rb_loser = null
+			rb_loser.posk = ""; rb_loser.grot = 0.0; rb_loser.fade_key = ""; rb_loser.fade_a = 0.0; rb_loser.st = "idle"; rb_loser.mv = {}; rb_loser = null
 			_reset_round()
 			play_music("lacrimosa" if arena_id == "boss" else "fight")
 
@@ -1043,6 +1052,7 @@ func _knockout(d: F, dr: int) -> void:
 	d.face = -away
 	d.hp = 0.0; d.st = "ko"; d.stun = 9.0; d.knock = away * 260.0 * S; d.vy = -480.0 * S
 	d.y = min(d.y, FLOOR - 2.0); d.anim_t = 0.0; d.mv = {}; d.kd_t = -1.0
+	d.ko_air = 2.0 * absf(d.vy) / GRAV   # the five fall frames are spread across the real arc
 	shake = 1.4; hitstop = 0.35; koslow = 1.2
 
 func _apply_hit(a: F, d: F, m0: Dictionary, name: String) -> void:
@@ -2546,7 +2556,7 @@ func _draw_char(f: F) -> void:
 	# drawn at, so the handover to the flat pose, and to the get-up that draws that pose, is invisible.
 	if f.cid == "edgar" and f.st == "ko" and f.posk == "":
 		var ki := -1
-		if f.y < FLOOR - 4.0: ki = clampi(int(f.anim_t * 24.0), 0, 4)
+		if f.y < FLOOR - 4.0: ki = clampi(int(f.anim_t / maxf(f.ko_air, 0.001) * 5.0), 0, 4)
 		elif f.kd_t >= 0.0 and f.kd_t < 0.083: ki = 5 + clampi(int(f.kd_t * 24.0), 0, 1)
 		# frames 0-6 are the new fall; after that the ko pose itself is drawn below, so the
 		# handover to the flat pose (and to the get-up, which draws that same pose) is one draw call
@@ -2590,5 +2600,13 @@ func _draw_char(f: F) -> void:
 	draw_set_transform(Vector2(f.x + f.face * lunge, f.y + 4 + dy - f.gy * S), f.grot * f.face if f.grot != 0.0 else 0.0, Vector2(f.face, 1))
 	var crect := Rect2(-w / 2 if ca_ax < 0.0 else -ca_ax * s, -h, w, h)
 	draw_texture_rect(tex, crect, false)
+	# a pose cross-fading in over the current one, so a pose swap reads as a blend, not a pop
+	if f.fade_key != "" and f.fade_a > 0.0 and _has(f.cid, f.fade_key):
+		var ftex := _ctex(f.cid, f.fade_key)
+		if ftex != null:
+			var fsc := _art_scale(f.cid, f.fade_key)
+			var fw: float = ftex.get_width() * fsc
+			var fh: float = ftex.get_height() * fsc
+			draw_texture_rect(ftex, Rect2(-fw / 2, -fh, fw, fh), false, Color(1, 1, 1, clampf(f.fade_a, 0.0, 1.0)))
 	if f.flash > 0.0: flash_draws.append({"tex": tex, "rect": crect, "xf": Transform2D(f.grot * f.face if f.grot != 0.0 else 0.0, Vector2(f.face, 1), 0.0, Vector2(f.x + f.face * lunge, f.y + 4 + dy - f.gy * S))})
 	draw_set_transform(Vector2.ZERO)
