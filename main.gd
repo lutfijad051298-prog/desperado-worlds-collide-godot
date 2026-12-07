@@ -195,6 +195,7 @@ const CLAMPP := {"hit": [0.92, 1.0], "grab": [0.92, 1.0], "throw": [0.94, 1.02],
 # are refitted to the standing calibration: same content height, same ground row, same box top.
 const HIT_FIT := ["hit_0", "hit_1", "hit_2", "hit_3", "hit_4", "hit_5"]
 var _fit_cache := {}
+var menu_bg: Texture2D = load("res://arenas/menu_philae.jpg")   # approved menu background (Master review 38)
 var _knock_tex := {}
 
 var gt_num: GT
@@ -2304,7 +2305,7 @@ func _draw_menu() -> void:
 		var a: float = clampf(sin(scene_t / 3.0 * PI) * 2.0, 0.0, 1.0)
 		draw_rect(Rect2(0, 250, W * a, 3), Color(1, 0.85, 0.4, a))
 	elif scene == "title":
-		draw_texture_rect(arenas["pyramids"], Rect2(0, 0, W, 540), false)
+		draw_texture_rect(menu_bg, Rect2(0, 0, W, 540), false)
 		draw_rect(Rect2(0, 0, W, 540), Color(0, 0, 0, 0.12))
 		draw_texture_rect(logo, Rect2(285, 18, 390, 100), false)
 		draw_texture_rect(wc_logo, Rect2(330, 108, 300, 55), false)
