@@ -1,0 +1,37 @@
+# Edgar get-up: how the nine poses will be built (approach note)
+
+Master review 37 approved part-composition and rejected whole-drawing rotation. This note records
+the method the nine poses are built with, so the build is not re-litigated frame by frame.
+
+## Rejected (tried, measured, dropped)
+
+Rotating the existing ko, crouch, hit and idle drawings about the planted foot. The lying body
+pivots around its feet instead of rolling off its back, and a crouch drawing turned toward
+horizontal reads as a small body on the floor, not a push-up. Numbers from the calibration pass:
+the crouch renders 150 px tall at 960x540 against the idle's 242, so a rotated crouch also changes
+the apparent body size between frames, which the Master's rules forbid.
+
+## Adopted: a joint rig over Edgar's own parts
+
+1. Split the approved drawings into parts at the calibrated scale (0.71 on the 600x400 canvas):
+   head and face, chest and torso, upper arms, forearms and gloves, pelvis and shorts, thighs,
+   shins, feet.
+2. Define a skeleton on those parts with joints at neck, shoulders, elbows, wrists, spine, pelvis,
+   hips, knees and ankles. Each part is bound to one bone, so a pose is a set of joint angles,
+   never a rotated whole drawing.
+3. Author the nine poses as joint angles, keeping joint continuity and anatomy: the head keeps one
+   size in every frame, no squash or stretch, no recolouring.
+4. Render each pose to the 600x400 canvas with the planted contact point on the ground row at 359.
+   Contact points per stage: back and shoulders (g0-g1), hip and elbow (g2-g3), hands and knees
+   (g4-g5), hand, knee and foot (g6), both feet (g7-g11).
+5. Timing stays on the 24 fps grid at the approved slots, total 0.958 s.
+
+## Verification before it goes to review
+
+- g0 stays pixel-identical to the last knockdown frame.
+- g10 and g11 stay identical to each other and land on the idle stance without a sideways jump.
+- Head height and width measured per frame: must not change.
+- Nothing below the ground row in any frame; every frame's lowest solid pixel measured.
+- Contact sheet with frame numbers, ground line, contact points, start and end marked.
+- In-game capture with the game's own audio: knockdown, roll, push-up, get-up, idle, corner reset,
+  ROUND 2, player control.
