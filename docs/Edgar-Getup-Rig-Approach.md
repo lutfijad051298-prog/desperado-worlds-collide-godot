@@ -53,3 +53,20 @@ Timing: each key pose keeps its slot on the 24 fps grid, including the intervals
 total about 0.95 s. The metadata and the reader must preserve each slot's time.
 
 The in-game capture must keep the game's own audio.
+
+## Master review 38: production method B, pilot first
+
+The seam problem was put to the Master: parts cut from flat single drawings leave holes where an
+arm used to cover the chest, and the joints show a cut line. Three routes were offered: composite
+and accept seams (A), author the covered areas for each pose (B), or improve the existing rise
+without new art (C).
+
+Decision: method B, approved. The covered areas are authored for each pose so the chest, shoulder
+and hip are painted for the new angle, instead of leaving seams or falling back to whole-drawing
+rotation.
+
+Pilot: g1, g2 and g3 only, reviewed before the remaining six are produced. No gameplay integration
+is authorized until the pilot passes.
+
+Standing rule from the Master for this work: quality before speed, and Edgar must read as Edgar in
+every pose, with real weight transfer and believable anatomy.
