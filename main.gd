@@ -323,7 +323,7 @@ func _big_hit_fx(d: F) -> void:
 	fx("shock", Vector2(d.x, FLOOR - 6 * S), 1.6 * S, 0.5)
 	fx("dust", Vector2(d.x, FLOOR - 40 * S), 1.2 * S, 0.5)
 	print("BIGHIT f=", Engine.get_frames_drawn(), " x=", int(d.x))
-	fx("smoke", Vector2(d.x, FLOOR), 1.25, 0.9, "", 1, 0.55)   # starts after the victim has landed, so the cloud gathers at the landing point   # starts after the flash peak so the dark mass reads apart from dust and shock ring
+	fx("smoke", Vector2(d.x, FLOOR), 1.7, 0.9, "", 1, 0.55)   # starts after the victim has landed, so the cloud gathers at the landing point   # starts after the flash peak so the dark mass reads apart from dust and shock ring
 
 # identity colour -> readable effect tint (adaptive contrast): dark colours lift toward white, near-white ones darken a touch
 func _fx_col(hex: String) -> Color:
