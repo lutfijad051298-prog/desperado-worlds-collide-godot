@@ -37,6 +37,8 @@ var yassin_jump := NEW_YASSIN_JUMP
 const NEW_YASSIN_CROUCH := true   # Yassin crouch enter/hold/exit art: approved (Ahmad, Dec 5); set false (or run with newcrouch=off) for the old drawing
 var yassin_crouch := NEW_YASSIN_CROUCH
 var walktest := OS.get_cmdline_user_args().has("walktest")   # test only: scripted walk + ground ticks, use with demo (walkback = backward)
+var probe_pose := OS.get_cmdline_user_args().has("probe")
+var nohitfit := OS.get_cmdline_user_args().has("nohitfit")   # test only: draw the hit sprites the old way, for before/after measurement
 const NEW_YASSIN_ANIM := true   # emergency switch: set false (or run with newanim=off) to go back to the old Yassin idle drawing
 var afxf: Array = []
 var afx_nx := 0
@@ -109,6 +111,7 @@ class F:
 	var posk := ""
 	var gy := 0.0
 	var grot := 0.0
+	var kd_t := -1.0   # render only: seconds since a knockdown body hit the floor (-1 = not down)
 	var ai := {}
 	var human := false
 	var thr_ok := false
@@ -125,6 +128,8 @@ class F:
 var p: F
 var e: F
 var round_t := 60.0
+var rb_t := 0.0
+var rb_loser: F = null
 var state := "fight"
 var msg := ""
 var msg_t := 0.0
@@ -185,6 +190,12 @@ const K := 1.1
 const STAND := ["idle1", "idle2", "walk1", "walk2", "block", "jab", "kick", "atk", "win"]
 const EDG_MV := {"hv": [0, 1, 2, 3, 3, 4], "spec": [0, 0, 1, 2, 2, 2, 3, 3], "sup": [0, 0, 1, 2, 3, 3, 4, 4]}
 const CLAMPP := {"hit": [0.92, 1.0], "grab": [0.92, 1.0], "throw": [0.94, 1.02], "jump": [0.84, 0.96], "tumble": [0.62, 0.95]}
+# Yassin's hit sprites were drawn larger inside the same 600x672 canvas as his standing art, so the
+# fixed 340-unit box drew him about 15% taller for the whole hit reaction (Ahmad, Dec 7). These keys
+# are refitted to the standing calibration: same content height, same ground row, same box top.
+const HIT_FIT := ["hit_0", "hit_1", "hit_2", "hit_3", "hit_4", "hit_5"]
+var _fit_cache := {}
+var _knock_tex := {}
 
 var gt_num: GT
 var gt_combo: GT
@@ -554,6 +565,36 @@ func _reset_round() -> void:
 	msg = "ROUND"; msg_t = 1.4
 	p.anim_t = 0; e.anim_t = 0
 
+# Between rounds: the downed fighter gets up, then both reset to corners and the next
+# round starts. No result card and no win pose until the match itself is over.
+func _round_break_step(dt: float) -> void:
+	rb_t += dt
+	if rb_loser == null: return
+	if rb_t > 1.10:
+		if rb_loser.st == "ko":
+			rb_loser.st = "getup"; rb_loser.gu = 2.0; rb_loser.stun = 0.0
+			rb_loser.y = FLOOR; rb_loser.vy = 0.0; rb_loser.knock = 0.0; rb_loser.anim_t = 0.0
+			rb_loser.x = clampf(rb_loser.x, _ko_half(rb_loser), W - _ko_half(rb_loser))
+		# 0.95 s rise in four beats: flat on the floor, torso lifting off it, up onto a knee,
+		# hunched over the knee, then standing. The ko pose is rotated up around the feet so the
+		# body leaves the floor continuously instead of snapping to a standing frame.
+		var k: float = rb_t - 1.10
+		if k < 0.30:
+			rb_loser.posk = "ko"
+			rb_loser.grot = -0.62 * (k / 0.30)
+		elif k < 0.55:
+			if rb_loser.posk != "crouch":
+				fx("dust", Vector2(rb_loser.x, FLOOR - 18), 1.0, 0.5); sfx("grab")
+			rb_loser.posk = "crouch"; rb_loser.grot = 0.0
+		elif k < 0.80:
+			rb_loser.posk = "hit"; rb_loser.grot = 0.0
+		else:
+			rb_loser.posk = ""; rb_loser.grot = 0.0
+		if k > 0.95:
+			rb_loser.posk = ""; rb_loser.grot = 0.0; rb_loser.st = "idle"; rb_loser.mv = {}; rb_loser = null
+			_reset_round()
+			play_music("lacrimosa" if arena_id == "boss" else "fight")
+
 func _input(ev: InputEvent) -> void:
 	if ev is InputEventScreenTouch:
 		if ev.pressed:
@@ -863,27 +904,38 @@ func _process(dt: float) -> void:
 			elif e.hp <= 0: w = p
 			elif p.hp > e.hp: w = p
 			elif e.hp > p.hp: w = e
-			if w == p: p.wins += 1; msg = "YOU WIN"
-			elif w == e: e.wins += 1; msg = "YOU LOSE"
-			else: msg = "DRAW"
+			if w == p: p.wins += 1
+			elif w == e: e.wins += 1
+			if p.wins >= 2 or e.wins >= 2: match_over = true
+			# The result card belongs to the end of the match only. A round that is not the
+			# last one plays out as knockdown, get-up, corner reset, next round.
+			if match_over:
+				if w == p: msg = "YOU WIN"
+				elif w == e: msg = "YOU LOSE"
+				else: msg = "DRAW"
+				msg_t = 99.0
+			else:
+				msg = ""; msg_t = 0.0
+				rb_t = 0.0; rb_loser = e if w == p else p
 			perfect_flag = w != null and w.hp >= w.maxhp
-			msg_t = 99.0
 			print("ROUND ", p.cid, " vs ", e.cid, " ", msg, " hp ", int(p.hp), " ", int(e.hp), " t=", int(round_t), " diff=", ai_diff)
 			if p.hp <= 0 or e.hp <= 0: ko_t = 1.1; ann("ko"); fx("ko", Vector2((p.x + e.x) / 2, FLOOR - 120), 1.6, 0.6)
-			if p.wins >= 2 or e.wins >= 2: match_over = true
-			if w != null:
+			if match_over and w != null:
 				ann("p1win" if w == p else "p2win")
 				if w.st != "ko": w.st = "win"; w.mv = {}
 				cel_on = w.cid == "ronaldo" and w.st == "win"; cel_t = 0.0; cel_sfx = false
 			for f in [p, e]:
 				if f.st not in ["ko", "win"] and f != w: f.st = "idle"; f.mv = {}; f.stun = 0.0
-			cur_music = ""; mplayer.stream = music["victory" if w == p else "defeat"]; mplayer.play()
-			if demo: get_tree().create_timer(2.5).timeout.connect(func(): _tap(Vector2(-1,-1)))
+			if match_over:
+				cur_music = ""; mplayer.stream = music["victory" if w == p else "defeat"]; mplayer.play()
+				if demo: get_tree().create_timer(2.5).timeout.connect(func(): _tap(Vector2(-1,-1)))
 	else:
 		_step(p, e, dt); _step(e, p, dt)
 	ko_t -= dt
 	if state == "over":
-		over_t += dt; win_l.queue_redraw()
+		over_t += dt
+		if not match_over: _round_break_step(dt)
+	if win_l != null: win_l.queue_redraw()   # redrawn every frame so the card clears the frame the state leaves "over"
 	if hitstop <= 0.0:
 		for q in texts: q.y -= 50 * dt; q.l -= dt
 		texts = texts.filter(func(q): return q.l > 0)
@@ -983,8 +1035,13 @@ func _do_throw(f: F) -> void:
 		f.mv.m.re = 0.55
 
 func _knockout(d: F, dr: int) -> void:
-	d.hp = 0.0; d.st = "ko"; d.stun = 9.0; d.knock = dr * 260.0 * S; d.vy = -480.0 * S
-	d.y = min(d.y, FLOOR - 2.0); d.anim_t = 0.0; d.mv = {}
+	# Fall away from the strike: take the direction from where the two fighters actually
+	# are, so the body never travels back through the punch.
+	var atk: F = e if d == p else p
+	var away: int = 1 if d.x >= atk.x else -1
+	d.face = -away
+	d.hp = 0.0; d.st = "ko"; d.stun = 9.0; d.knock = away * 260.0 * S; d.vy = -480.0 * S
+	d.y = min(d.y, FLOOR - 2.0); d.anim_t = 0.0; d.mv = {}; d.kd_t = -1.0
 	shake = 1.4; hitstop = 0.35; koslow = 1.2
 
 func _apply_hit(a: F, d: F, m0: Dictionary, name: String) -> void:
@@ -1081,6 +1138,7 @@ func _step(f: F, o: F, dt: float) -> void:
 	var live := state == "fight"
 	if f.st != "ko": f.face = 1 if o.x >= f.x else -1
 	if f.flash > 0: f.flash -= dt
+	if f.kd_t >= 0.0: f.kd_t += dt
 	if f.combo_t > 0:
 		f.combo_t -= dt
 		if f.combo_t <= 0: f.combo = 0
@@ -1095,12 +1153,19 @@ func _step(f: F, o: F, dt: float) -> void:
 		f.y += f.vy * dt
 		f.x += f.knock * dt
 		f.knock *= pow(0.97, dt * 60.0)
+		if f.st == "ko":
+			var hw := _ko_half(f)
+			f.x = clampf(f.x, hw, W - hw)
 		if f.y >= FLOOR:
 			f.y = FLOOR
 			var was := f.st
 			if f.vy > 250.0 * S and was != "ko": fx("gustout", Vector2(f.x, FLOOR - 34 * S), 0.9 * S, 0.4)
 			f.vy = 0.0; f.knock = 0.0
-			if was == "ko": f.stun = 9.0
+			if was == "ko":
+				f.stun = 9.0
+				f.kd_t = 0.0
+				var hw2 := _ko_half(f)
+				f.x = clampf(f.x, hw2, W - hw2)
 			elif was == "jump": f.st = "idle"
 			elif was == "thrown":
 				f.st = "getup"; f.gu = 0.46; f.stun = 0.0
@@ -1430,6 +1495,9 @@ func _draw() -> void:
 	add_l.queue_redraw(); flash_l.queue_redraw(); tint_l.queue_redraw()
 	flash_draws.clear(); tint_draws.clear()
 	if scene != "fight": _draw_menu(); return
+	if probe_pose:
+		_draw_fighter(p); _draw_fighter(e)
+		return
 	var off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake * 8
 	cam_off = off
 	draw_set_transform(off)
@@ -1628,6 +1696,11 @@ func _draw_fighter(f: F) -> void:
 		var xs := f.x + Vector2.ZERO.x
 		var tint := _tint(p_id) if f == p else _tint(e_id)
 		var top := f.y - ground + float(pk[2])
+		if key in HIT_FIT and not nohitfit:
+			var fit := _hit_fit(key)
+			if not fit.is_empty():
+				w = float(fit.w); H = float(fit.h)
+				top = f.y - ground - float(fit.rise) + float(pk[2])
 		draw_set_transform(Vector2(f.x + float(f.face) * float(pk[1]), 0), 0, Vector2(f.face, 1))
 		draw_texture_rect(tex, Rect2(-w / 2, top, w, H), false, tint)
 		if f.flash > 0.0: flash_draws.append({"tex": tex, "rect": Rect2(-w / 2, top, w, H), "xf": Transform2D(0.0, Vector2(f.face, 1), 0.0, Vector2(f.x + float(f.face) * float(pk[1]), 0))})
@@ -1764,7 +1837,7 @@ func win_ov() -> bool:
 	return state == "over" and not cel_on and over_t > 1.6 and (p.st == "win" or e.st == "win")
 
 func _win_overlay(c: CanvasItem) -> void:
-	if state != "over" or cel_on or over_t < 1.6: return
+	if state != "over" or scene != "fight" or cel_on or over_t < 1.6: return
 	var w: F = p if p.st == "win" else (e if e.st == "win" else null)
 	if w == null: return
 	var a := clampf((over_t - 1.6) / 0.3, 0, 1)
@@ -2348,6 +2421,43 @@ func _seg(f: F, nw: int, nh: int, nr: int) -> int:
 func _has(cid: String, key: String) -> bool:
 	return CH[cid].frames.has(key)
 
+# Tight non-transparent rect of a sprite, in its own pixels (the art's real extent, not the padded canvas).
+func _alpha_box(tex: Texture2D) -> Rect2i:
+	var img := tex.get_image()
+	if img == null: return Rect2i(0, 0, int(tex.get_width()), int(tex.get_height()))
+	return img.get_used_rect()
+
+# Refits a hit frame to the standing calibration taken from the idle sprite (kick_0): the drawn
+# content height matches the standing content height and the ground row lands where it does standing.
+func _hit_fit(key: String) -> Dictionary:
+	if _fit_cache.has(key): return _fit_cache[key]
+	var ref_tex: Texture2D = sprites.get("kick_0", null)
+	var tex: Texture2D = sprites.get(key, null)
+	if ref_tex == null or tex == null: return {}
+	var rb := _alpha_box(ref_tex)
+	var b := _alpha_box(tex)
+	if b.size.y <= 0 or rb.size.y <= 0: return {}
+	var s0: float = 340.0 / float(tex.get_height())
+	var s: float = float(rb.size.y) / float(b.size.y) * s0
+	var out := {
+		"w": tex.get_width() * s,
+		"h": tex.get_height() * s,
+		"rise": float(b.position.y) * s - float(rb.position.y) * s0,
+	}
+	_fit_cache[key] = out
+	return out
+
+func _ko_half(f: F) -> float:
+	var kt := _ctex(f.cid, f.cid + "_ko")
+	if kt == null: return 70.0
+	return kt.get_width() * _art_scale(f.cid, f.cid + "_ko") * 0.5 + 10.0
+
+func _knock_frame(i: int) -> Texture2D:
+	if not _knock_tex.has(i):
+		var p := "res://chars/edgar/edgar_knock%d.png" % i
+		_knock_tex[i] = load(p) if ResourceLoader.exists(p) else null
+	return _knock_tex[i]
+
 func _ctex(cid: String, key: String) -> Texture2D:
 	var k := cid + "/" + key
 	if not chtex.has(k):
@@ -2430,6 +2540,23 @@ func _draw_char(f: F) -> void:
 	if cel_on and f.st == "win" and f.cid == "ronaldo" and not cel_tex.is_empty():
 		_draw_cel(f); return
 	draw_circle(Vector2(f.x, FLOOR + 8), 34, Color(0, 0, 0, 0.35))
+	# Edgar's knockdown is its own 8-frame fall (24 fps, authored facing right with the head going
+	# back, the engine mirrors it). Frame 7 is the ko drawing in exactly the spot the ko pose is
+	# drawn at, so the handover to the flat pose, and to the get-up that draws that pose, is invisible.
+	if f.cid == "edgar" and f.st == "ko" and f.posk == "":
+		var ki := -1
+		if f.y < FLOOR - 4.0: ki = clampi(int(f.anim_t * 24.0), 0, 4)
+		elif f.kd_t >= 0.0 and f.kd_t < 0.083: ki = 5 + clampi(int(f.kd_t * 24.0), 0, 1)
+		# frames 0-6 are the new fall; after that the ko pose itself is drawn below, so the
+		# handover to the flat pose (and to the get-up, which draws that same pose) is one draw call
+		if ki >= 0:
+			var ktex := _knock_frame(ki)
+			if ktex != null:
+				var ks := _art_scale(f.cid, f.cid + "_ko")
+				draw_set_transform(Vector2(f.x, f.y + 4 - f.gy * S), 0, Vector2(f.face * ks, ks))
+				draw_texture_rect(ktex, Rect2(-300, -360, 600, 400), false)
+				draw_set_transform(Vector2.ZERO)
+				return
 	if f.st == "crouch": f.cs += get_process_delta_time()
 	else: f.cs = 0.0
 	if f.st == "crouch": f.cxt = 0.0
