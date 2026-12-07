@@ -322,7 +322,7 @@ func fx(k: String, pos: Vector2, sc: float = 1.0, dur: float = 0.4, col: String 
 func _big_hit_fx(d: F) -> void:
 	fx("shock", Vector2(d.x, FLOOR - 6 * S), 1.6 * S, 0.5)
 	fx("dust", Vector2(d.x, FLOOR - 40 * S), 1.2 * S, 0.5)
-	fx("smoke", Vector2(d.x, FLOOR - 4 * S), 3.0 * S, 1.0, "", 1, 0.16)   # starts after the flash peak so the dark mass reads apart from dust and shock ring
+	fx("smoke", Vector2(d.x, FLOOR - 4 * S), 3.4 * S, 1.0, "", 1, 0.30)   # starts after the flash peak so the dark mass reads apart from dust and shock ring
 
 # identity colour -> readable effect tint (adaptive contrast): dark colours lift toward white, near-white ones darken a touch
 func _fx_col(hex: String) -> Color:
@@ -1532,13 +1532,13 @@ func _draw() -> void:
 			# ground impact smoke: a dense dark mass that lands after the flash, built from overlapping puffs drawn twice so the density reads apart from the dust and the shock ring
 			var s_in: float = clampf(tt / 0.10, 0.0, 1.0)
 			var sa: float = s_in * pow(1.0 - u, 1.0)
-			var sy: float = q.pos.y - sz * 0.10 * u
-			var puffs := [[Vector2(0.0, -sz * 0.50), 1.0, 0.26], [Vector2(-sz * 0.42, -sz * 0.30), 0.72, 0.30], [Vector2(sz * 0.30, -sz * 0.62), 0.72, 0.24]]
+			var sy: float = q.pos.y - sz * 0.38 * u
+			var puffs := [[Vector2(0.0, -sz * 0.60), 0.90, 0.09], [Vector2(-sz * 0.30, -sz * 0.44), 0.78, 0.11], [Vector2(sz * 0.28, -sz * 0.48), 0.78, 0.10], [Vector2(0.0, -sz * 0.22), 0.92, 0.12]]
 			for pf2 in puffs:
 				var po: Vector2 = pf2[0]
 				var ps: float = sz * float(pf2[1])
 				var pc: float = float(pf2[2])
-				for _i in 2:
+				for _i in 3:
 					draw_texture_rect_region(ft, Rect2(q.pos.x + po.x - ps / 2, sy + po.y - ps / 2, ps, ps), Rect2(fi * 192, 0, 192, 192), Color(pc, pc * 0.93, pc * 0.90, sa * 0.9))
 			continue
 		if q.k == "gustout":
