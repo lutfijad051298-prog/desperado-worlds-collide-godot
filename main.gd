@@ -1532,7 +1532,7 @@ func _draw() -> void:
 		if q.k == "smoke":
 			# ground impact smoke: one connected grey plume from the new sheet, base sitting on the floor at the impact point
 			var s_in: float = clampf(tt / 0.10, 0.0, 1.0)
-			var sa: float = s_in * pow(1.0 - u, 0.75) * 0.95
+			var sa: float = s_in * pow(1.0 - u, 0.45)
 			var fs: int = clampi(int(u * float(nfr)), 0, nfr - 1)
 			var sz2: float = 192.0 * q.sc
 			draw_texture_rect_region(ft, Rect2(q.pos.x - sz2 / 2, q.pos.y - sz2 * 0.90, sz2, sz2), Rect2(fs * 192, 0, 192, 192), Color(1, 1, 1, sa))
