@@ -860,6 +860,9 @@ func _process(dt: float) -> void:
 		if shot_n == shot_frame:
 			get_viewport().get_texture().get_image().save_png("/tmp/shot_%s.png" % shot); get_tree().quit()
 	if scene != "fight":
+		# The win card is its own canvas item. Without a redraw here it keeps its last drawing
+		# on screen after the match and sits over the title and the character select.
+		if win_l != null: win_l.queue_redraw()
 		_menu_process(dt); queue_redraw(); return
 	if paused: queue_redraw(); return
 	if auto_pause and state == "fight": paused = true; auto_pause = false
