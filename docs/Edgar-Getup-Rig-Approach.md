@@ -35,3 +35,21 @@ the apparent body size between frames, which the Master's rules forbid.
 - Contact sheet with frame numbers, ground line, contact points, start and end marked.
 - In-game capture with the game's own audio: knockdown, roll, push-up, get-up, idle, corner reset,
   ROUND 2, player control.
+
+## Master review 37: what is approved and what is forbidden
+
+Approved: calibration 0.71, the composed-pose method (his own head, chest and torso, arms, legs,
+clothes and details, each part moving with the new pose and joints and anatomy kept continuous),
+pixel-identical start, idle endpoint, and the ground-contact approach with these clarifications.
+
+Forbidden, and the rig is built so none of it can happen:
+- rotating a whole character drawing to fake the fall
+- rotating the crouch drawing so it becomes a lying character
+- squashing or stretching the body
+- changing the head size between frames
+- recolouring the character with different filters
+
+Timing: each key pose keeps its slot on the 24 fps grid, including the intervals between poses,
+total about 0.95 s. The metadata and the reader must preserve each slot's time.
+
+The in-game capture must keep the game's own audio.
