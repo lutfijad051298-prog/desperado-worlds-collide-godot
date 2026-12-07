@@ -315,14 +315,14 @@ func ann(name: String) -> void:
 	if ResourceLoader.exists(path):
 		ann_player.stream = load(path); ann_player.volume_db = 2; ann_player.play()
 
-func fx(k: String, pos: Vector2, sc: float = 1.0, dur: float = 0.4, col: String = "", flip: int = 1) -> void:
-	fxs.append({"k": k, "pos": pos, "t": 0.0, "dur": dur, "sc": sc, "col": _fx_col(col), "flip": flip})
+func fx(k: String, pos: Vector2, sc: float = 1.0, dur: float = 0.4, col: String = "", flip: int = 1, delay: float = 0.0) -> void:
+	fxs.append({"k": k, "pos": pos, "t": 0.0, "dur": dur, "sc": sc, "col": _fx_col(col), "flip": flip, "delay": delay})
 
 # big hit ground impact (HTML5 spark() n>=18): shock + dust + smoke at the victim's feet
 func _big_hit_fx(d: F) -> void:
 	fx("shock", Vector2(d.x, FLOOR - 6 * S), 1.6 * S, 0.5)
 	fx("dust", Vector2(d.x, FLOOR - 40 * S), 1.2 * S, 0.5)
-	fx("smoke", Vector2(d.x, FLOOR - 4 * S), 1.4 * S, 0.5)
+	fx("smoke", Vector2(d.x, FLOOR - 4 * S), 1.9 * S, 0.75, "", 1, 0.10)   # starts after the dust so the two read apart
 
 # identity colour -> readable effect tint (adaptive contrast): dark colours lift toward white, near-white ones darken a touch
 func _fx_col(hex: String) -> Color:
@@ -945,7 +945,7 @@ func _process(dt: float) -> void:
 		texts = texts.filter(func(q): return q.l > 0)
 	projs = projs.filter(func(q): return q.life > 0 and q.x > -50 and q.x < W + 50)
 	for q in fxs: q.t += dt
-	fxs = fxs.filter(func(q): return q.t < q.dur)
+	fxs = fxs.filter(func(q): return q.t < q.dur + float(q.get("delay", 0.0)))
 	for tf in [p, e]:
 		tf.trail = tf.hp if tf.trail <= tf.hp else max(tf.hp, tf.trail - tf.maxhp * 0.25 * dt)
 	cut_t = max(0.0, cut_t - dt)
@@ -1163,7 +1163,7 @@ func _step(f: F, o: F, dt: float) -> void:
 		if f.y >= FLOOR:
 			f.y = FLOOR
 			var was := f.st
-			if f.vy > 250.0 * S and was != "ko": fx("gustout", Vector2(f.x, FLOOR - 34 * S), 0.9 * S, 0.4)
+			if f.vy > 250.0 * S and was != "ko": fx("gustout", Vector2(f.x, FLOOR - 34 * S), 1.1 * S, 0.4)
 			f.vy = 0.0; f.knock = 0.0
 			if was == "ko":
 				f.stun = 9.0
@@ -1520,12 +1520,27 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 	for q in fxs:
 		if q.k == "ice": continue  # drawn above the cut-in banner, see _draw_ice_top
+		var dly: float = float(q.get("delay", 0.0))
+		if q.t < dly: continue
+		var tt: float = q.t - dly
+		var u: float = clampf(tt / q.dur, 0.0, 1.0)
 		var ft: Texture2D = fxtex[q.k]
 		var nfr: int = int(ft.get_width() / 192)
-		var fi: int = mini(nfr - 1, int(q.t / q.dur * nfr))
+		var fi: int = mini(nfr - 1, int(u * nfr))
 		var sz: float = 192.0 * q.sc
 		if q.k == "smoke":
-			draw_texture_rect_region(ft, Rect2(q.pos.x - sz / 2, q.pos.y - sz, sz, sz), Rect2(fi * 192, 0, 192, 192))
+			# ground impact smoke: darker, larger and fading slower than the dust it follows
+			var sa: float = pow(1.0 - u, 1.5)
+			var sy: float = q.pos.y - sz * 0.06 * u
+			draw_texture_rect_region(ft, Rect2(q.pos.x - sz / 2, sy - sz, sz, sz), Rect2(fi * 192, 0, 192, 192), Color(0.58, 0.55, 0.52, sa))
+			continue
+		if q.k == "gustout":
+			# landing gust: brighter core, one fast fade and a slight upward drift so it reads as air
+			var ga: float = pow(1.0 - u, 1.6)
+			var gy: float = q.pos.y - 16.0 * u
+			draw_texture_rect_region(ft, Rect2(q.pos.x - sz / 2, gy - sz / 2, sz, sz), Rect2(fi * 192, 0, 192, 192), Color(1, 1, 1, ga))
+			var cs: float = sz * 0.55
+			draw_texture_rect_region(ft, Rect2(q.pos.x - cs / 2, gy - cs / 2, cs, cs), Rect2(fi * 192, 0, 192, 192), Color(1, 1, 1, ga * 0.75))
 			continue
 		if q.get("flip", 1) < 0:
 			draw_set_transform(Vector2(q.pos.x * 2, 0), 0, Vector2(-1, 1))
