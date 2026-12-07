@@ -323,7 +323,7 @@ func _big_hit_fx(d: F) -> void:
 	fx("shock", Vector2(d.x, FLOOR - 6 * S), 1.6 * S, 0.5)
 	fx("dust", Vector2(d.x, FLOOR - 40 * S), 1.2 * S, 0.5)
 	print("BIGHIT f=", Engine.get_frames_drawn(), " x=", int(d.x))
-	fx("smoke", Vector2(d.x, FLOOR - 26.0), 1.5, 0.9, "", 1, 0.55)   # starts after the victim has landed, so the cloud gathers at the landing point   # starts after the flash peak so the dark mass reads apart from dust and shock ring
+	fx("smoke", Vector2(d.x, FLOOR), 1.25, 0.9, "", 1, 0.55)   # starts after the victim has landed, so the cloud gathers at the landing point   # starts after the flash peak so the dark mass reads apart from dust and shock ring
 
 # identity colour -> readable effect tint (adaptive contrast): dark colours lift toward white, near-white ones darken a touch
 func _fx_col(hex: String) -> Color:
@@ -1530,19 +1530,12 @@ func _draw() -> void:
 		var fi: int = mini(nfr - 1, int(u * nfr))
 		var sz: float = 192.0 * q.sc
 		if q.k == "smoke":
-			# ground impact smoke: three single-lobe puffs of the sheet gathered into one soft mass sitting on the floor at the impact point
-			var s_in: float = clampf(tt / 0.12, 0.0, 1.0)
+			# ground impact smoke: one connected grey plume from the new sheet, base sitting on the floor at the impact point
+			var s_in: float = clampf(tt / 0.10, 0.0, 1.0)
 			var sa: float = s_in * pow(1.0 - u, 0.75) * 0.95
-			var fs: int = clampi(2 + int(u * 4.0), 0, nfr - 1)
-			var sy: float = q.pos.y - sz * 0.03 * u
-			var puffs := [[Vector2(0.0, 0.0), 190.0, 112.0, 0.07, 0.85], [Vector2(-104.0, 6.0), 132.0, 82.0, 0.08, 0.70], [Vector2(100.0, 4.0), 126.0, 78.0, 0.065, 0.70]]
-			for pf2 in puffs:
-				var po: Vector2 = pf2[0]
-				var pw: float = float(pf2[1])
-				var ph2: float = float(pf2[2])
-				var pc: float = float(pf2[3])
-				var pa: float = sa * float(pf2[4])
-				draw_texture_rect_region(ft, Rect2(q.pos.x + po.x - pw / 2, sy + po.y - ph2 / 2, pw, ph2), Rect2(fs * 192 + 45, 76, 68, 82), Color(pc, pc * 0.97, pc * 0.95, pa))
+			var fs: int = clampi(int(u * float(nfr)), 0, nfr - 1)
+			var sz2: float = 192.0 * q.sc
+			draw_texture_rect_region(ft, Rect2(q.pos.x - sz2 / 2, q.pos.y - sz2 * 0.90, sz2, sz2), Rect2(fs * 192, 0, 192, 192), Color(1, 1, 1, sa))
 			continue
 		if q.k == "gustout":
 			# landing gust: brighter core, one fast fade and a slight upward drift so it reads as air
